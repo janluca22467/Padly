@@ -42,10 +42,12 @@ final class PluginManager {
     @ObservationIgnored private let system: PluginSystemAccess
     @ObservationIgnored private let timing: PluginProcess.Timing
     let appVersion: String
+    @ObservationIgnored private let trustedKeys: Set<String>
 
     private var indexURL: URL { directory.appending(path: "plugins.json") }
 
-    init(directory: URL, executable: URL, appVersion: String, system: PluginSystemAccess, secrets: @escaping (String) -> SecretStorage, timing: PluginProcess.Timing = .init()) {
+    init(directory: URL, executable: URL, appVersion: String, system: PluginSystemAccess, secrets: @escaping (String) -> SecretStorage, timing: PluginProcess.Timing = .init(), trustedKeys: Set<String> = PluginTrust.trustedKeys) {
+        self.trustedKeys = trustedKeys
         self.directory = directory
         self.executable = executable
         self.appVersion = appVersion
@@ -87,24 +89,72 @@ final class PluginManager {
         processes[id]
     }
 
-    func install(_ package: PluginPackage) throws {
+    @discardableResult
+    func install(_ package: PluginPackage) throws -> URL? {
         let id = package.manifest.id
-        processes.removeValue(forKey: id)?.stop()
-        let target = folder(id)
+        let manager = FileManager.default
         let staging = directory.appending(path: "Plugins/.\(id).neu")
-        try? FileManager.default.removeItem(at: staging)
+        try? manager.removeItem(at: staging)
         for (path, content) in package.files {
             let url = staging.appending(path: path)
-            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try manager.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
             try content.write(to: url)
         }
-        try? FileManager.default.removeItem(at: target)
-        try FileManager.default.moveItem(at: staging, to: target)
-        let record = PluginRecord(id: id, digest: package.digest, permissions: package.manifest.permissions, enabled: true)
+        let enabled = plugin(id)?.record.enabled ?? true
+        processes.removeValue(forKey: id)?.stop()
+        let backup = try backUp(id)
+        do {
+            try manager.moveItem(at: staging, to: folder(id))
+        } catch {
+            if let backup { try? manager.copyItem(at: backup.appending(path: "files"), to: folder(id)) }
+            start(id)
+            throw error
+        }
+        let record = PluginRecord(id: id, digest: package.digest, permissions: package.manifest.permissions, enabled: enabled)
+        try activate(InstalledPlugin(record: record, package: package))
+        return backup
+    }
+
+    func restore(_ id: String, from backup: URL) throws {
+        let manager = FileManager.default
+        let record = try JSONDecoder().decode(PluginRecord.self, from: Data(contentsOf: backup.appending(path: "record.json")))
+        guard record.id == id else { throw PluginError("Die Sicherung gehört zu einem anderen Plugin.") }
+        processes.removeValue(forKey: id)?.stop()
+        _ = try backUp(id)
+        try manager.copyItem(at: backup.appending(path: "files"), to: folder(id))
+        let saved = backup.appending(path: "settings.json")
+        if manager.fileExists(atPath: saved.path(percentEncoded: false)) {
+            try Data(contentsOf: saved).write(to: settingsURL(id), options: .atomic)
+        }
+        try activate(InstalledPlugin(record: record, package: try readInstalled(id)))
+    }
+
+    var backupDirectory: URL { directory.appending(path: "Backups") }
+
+    private func backUp(_ id: String) throws -> URL? {
+        let manager = FileManager.default
+        let current = folder(id)
+        guard manager.fileExists(atPath: current.path(percentEncoded: false)) else { return nil }
+        let version = plugin(id)?.manifest?.version ?? "unbekannt"
+        let backup = backupDirectory.appending(path: "plugins/\(id)/\(version)-\(AppUpdater.stamp())")
+        try manager.createDirectory(at: backup, withIntermediateDirectories: true)
+        if let record = plugin(id)?.record {
+            try JSONEncoder().encode(record).write(to: backup.appending(path: "record.json"))
+        }
+        if manager.fileExists(atPath: settingsURL(id).path(percentEncoded: false)) {
+            try manager.copyItem(at: settingsURL(id), to: backup.appending(path: "settings.json"))
+        }
+        try manager.moveItem(at: current, to: backup.appending(path: "files"))
+        return backup
+    }
+
+    private func activate(_ installed: InstalledPlugin) throws {
+        let id = installed.id
         plugins.removeAll { $0.id == id }
-        plugins.append(InstalledPlugin(record: record, package: package))
+        plugins.append(installed)
         try persist()
         states[id] = nil
+        statuses[id] = nil
         start(id)
         onStructureChange()
     }
@@ -291,7 +341,7 @@ final class PluginManager {
             if type == .typeDirectory || path.hasSuffix(".DS_Store") { continue }
             files[path] = try Data(contentsOf: root.appending(path: path))
         }
-        return try PluginPackage.load(files: files, appVersion: appVersion)
+        return try PluginPackage.load(files: files, appVersion: appVersion, trustedKeys: trustedKeys)
     }
 
     private func folder(_ id: String) -> URL { directory.appending(path: "Plugins/\(id)") }

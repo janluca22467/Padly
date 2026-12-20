@@ -70,6 +70,15 @@ Apps starten, Skripte und „Bildschirm aus“ funktionieren ohne Bedienungshilf
 
 Die Konfiguration liegt in `~/Library/Application Support/Padly/config.json`. Vor jedem Import entsteht eine Sicherung im Unterordner `Backups`. Eine beschädigte Datei wird umbenannt und nicht überschrieben.
 
+## Updates
+
+Padly prüft beim Start und alle sechs Stunden auf neue Versionen, außerdem über „Jetzt prüfen“ unter „Allgemein“.
+
+- **Padly:** fragt vor dem Aktualisieren, sichert die bisherige App und startet neu. Eingespielt wird nur, was zur Update-Signatur und zur Code-Signatur der laufenden App passt.
+- **Plugins:** werden mit Sicherung sofort aktualisiert. Bei neuen Rechten fragt Padly vorher.
+
+Ein Release baust du mit `swift tools/release.swift "Was ist neu"`. Die Dateien aus `dist/release/` gehören in das Repository `janluca22467/padly-releases`.
+
 ## Sicherheitsmodell
 
 - Angenommen werden nur Verbindungen von Loopback und privaten IPv4-Netzen (10/8, 172.16/12, 192.168/16).

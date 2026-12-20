@@ -14,6 +14,8 @@ struct PluginLibrary: Sendable {
     static let standard = URL(string: "https://raw.githubusercontent.com/janluca22467/padly-plugins/main/")!
 
     var base = PluginLibrary.standard
+    var fetch: Download = Downloader.load
+    var trustedKeys = PluginTrust.trustedKeys
 
     static let maximumImageBytes = 200_000
 
@@ -48,7 +50,7 @@ struct PluginLibrary: Sendable {
 
     func package(for entry: LibraryEntry, appVersion: String) async throws -> PluginPackage {
         let data = try await download(entry.package, limit: ZipArchive.maximumArchiveBytes)
-        return try Self.verify(data, entry: entry, appVersion: appVersion)
+        return try Self.verify(data, entry: entry, appVersion: appVersion, trustedKeys: trustedKeys)
     }
 
     static func verify(_ data: Data, entry: LibraryEntry, appVersion: String, trustedKeys: Set<String> = PluginTrust.trustedKeys) throws -> PluginPackage {
@@ -64,17 +66,12 @@ struct PluginLibrary: Sendable {
     }
 
     private func download(_ path: String, limit: Int) async throws -> Data {
-        let url = base.appending(path: path)
-        let request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
-        let data: Data
-        let response: URLResponse
         do {
-            (data, response) = try await URLSession(configuration: .ephemeral).data(for: request)
+            return try await fetch(base.appending(path: path), limit)
+        } catch DownloadError.tooLarge {
+            throw PluginError("Die Datei aus der Bibliothek ist zu groß.")
         } catch {
-            throw PluginError("Die Bibliothek ist nicht erreichbar.")
+            throw PluginError("Die Bibliothek ist nicht erreichbar oder nicht öffentlich.")
         }
-        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw PluginError("Die Bibliothek ist nicht erreichbar oder nicht öffentlich.") }
-        guard data.count <= limit else { throw PluginError("Die Datei aus der Bibliothek ist zu groß.") }
-        return data
     }
 }

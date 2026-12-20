@@ -29,6 +29,30 @@ struct GeneralView: View {
                     Button("Berechtigung erteilen") { model.requestAccessibility() }
                 }
             }
+            Section("Updates") {
+                LabeledContent("Padly", value: "Version \(model.updates.appVersion)")
+                if let date = model.updates.lastChecked {
+                    LabeledContent("Zuletzt geprüft", value: date.formatted(date: .abbreviated, time: .shortened))
+                }
+                ForEach(model.updates.report, id: \.self) { Text($0) }
+                if let error = model.updates.appError { Text(error).foregroundStyle(Color.warning) }
+                HStack {
+                    Button(model.updates.checking ? "Prüft…" : "Jetzt prüfen") {
+                        Task { await model.updates.check(manual: true) }
+                    }
+                    .disabled(model.updates.checking || model.updates.installing)
+                    if let release = model.updates.appRelease {
+                        Button("Auf \(release.version) aktualisieren…") {
+                            Task { await model.updates.offer(release) }
+                        }
+                        .disabled(model.updates.installing)
+                    }
+                    Button("Update-Sicherungen zeigen") {
+                        try? FileManager.default.createDirectory(at: model.updates.backups, withIntermediateDirectories: true)
+                        NSWorkspace.shared.open(model.updates.backups)
+                    }
+                }
+            }
             Section("Konfiguration") {
                 HStack {
                     Button("Exportieren…") { exporting = true }

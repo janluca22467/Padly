@@ -6,3 +6,4 @@ xcuserdata/
 .env*
 plugin-library/
 plugin-builder/
+dist/

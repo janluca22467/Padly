@@ -11,6 +11,7 @@ final class AppModel {
     let registry: TokenRegistry
     let gate = PairingGate()
     let plugins: PluginManager
+    let updates: UpdateCenter
     private(set) var serverStatus = WebServer.Status.stopped
     private(set) var connectedDevices: Set<UUID> = []
     private(set) var addresses: [String] = []
@@ -43,6 +44,7 @@ final class AppModel {
             system: MacSystemAccess(),
             secrets: { id in testing ? MemoryStorage() as SecretStorage : KeychainStorage(account: "plugin.\(id)") }
         )
+        updates = UpdateCenter(plugins: plugins, backups: plugins.backupDirectory)
         let saved = defaults.integer(forKey: "port")
         port = (1024...65535).contains(saved) ? saved : Self.defaultPort
         hasFinishedOnboarding = defaults.bool(forKey: "onboarded")
@@ -70,6 +72,7 @@ final class AppModel {
         signal(SIGPIPE, SIG_IGN)
         plugins.startAll()
         self.server = server
+        updates.start()
         server.start(port: UInt16(port))
         monitor = Task { [weak self] in
             while !Task.isCancelled {

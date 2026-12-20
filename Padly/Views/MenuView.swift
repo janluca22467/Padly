@@ -8,6 +8,16 @@ struct MenuView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             connection
+            if let release = model.updates.appRelease {
+                Button("Auf Padly \(release.version) aktualisieren…") { Task { await model.updates.offer(release) } }
+                    .disabled(model.updates.installing)
+            }
+            if !model.updates.offers.isEmpty {
+                Button("Plugin-Updates prüfen…") {
+                    model.selectedTab = "plugins"
+                    windows.showMain()
+                }
+            }
             Divider()
             VStack(alignment: .leading, spacing: 2) {
                 Text("Kopplungscode").font(.caption).foregroundStyle(.secondary)

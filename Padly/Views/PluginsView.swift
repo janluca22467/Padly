@@ -25,6 +25,11 @@ struct PluginsView: View {
                 List(manager.plugins, selection: $selection) { plugin in
                     Text(plugin.manifest?.name ?? plugin.id).tag(plugin.id)
                 }
+                ForEach(model.updates.offers) { offer in
+                    Button("\(offer.package.manifest.name) \(offer.entry.version) prüfen…") {
+                        candidate = Candidate(package: offer.package, url: offer.url, downloaded: true)
+                    }
+                }
                 Button("Bibliothek…") { browsing = true }
                 Button("Plugin importieren…") { choosing = true }
                 if let message = message ?? manager.lastError { Text(message).foregroundStyle(Color.warning).font(.callout) }
@@ -150,6 +155,7 @@ struct PluginsView: View {
     private func install(_ approved: Candidate) {
         do {
             try manager.install(approved.package)
+            model.updates.dismissOffer(approved.package.manifest.id)
             selection = approved.package.manifest.id
         } catch {
             message = error.localizedDescription

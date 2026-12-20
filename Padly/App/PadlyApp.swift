@@ -22,8 +22,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         guard !Self.isTesting else { return }
+        model.updates.confirm = { [weak self] release in self?.askToUpdate(release) ?? false }
+        model.updates.finishInstall = { app in
+            try? AppUpdater.relaunch(app)
+            NSApp.terminate(nil)
+        }
         model.start()
         if !model.hasFinishedOnboarding { windows.showOnboarding() }
+    }
+
+    private func askToUpdate(_ release: AppRelease) -> Bool {
+        let alert = NSAlert()
+        alert.messageText = "Padly \(release.version) ist verfügbar"
+        let notes = release.notes.map { "\n\n" + String($0.prefix(600)) } ?? ""
+        alert.informativeText = "Du hast Version \(model.updates.appVersion). Jetzt aktualisieren? Padly sichert die bisherige App und startet neu.\(notes)"
+        alert.addButton(withTitle: "Aktualisieren")
+        alert.addButton(withTitle: "Später")
+        NSApp.activate()
+        return alert.runModal() == .alertFirstButtonReturn
     }
 
     func applicationWillTerminate(_ notification: Notification) {

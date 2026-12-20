@@ -108,3 +108,11 @@ Worker an Host, als Anfrage: `host.keyboard.send` `{ keyCode, modifiers }`, `hos
 Worker an Host, als Benachrichtigung: `state.set` `{ action, title, symbol }`, `log` `{ message }`.
 
 Der Host prüft jedes Recht selbst und erlaubt höchstens 30 Aufrufe in 10 Sekunden. Fehler: `-32601` unbekannte Methode, `-32000` Start fehlgeschlagen, `-32001` Aufruf abgelehnt.
+
+## Updates
+
+Padly prüft beim Start und alle sechs Stunden, ob die Bibliothek eine höhere `version` eines installierten Plugins anbietet. Erhöhe deshalb bei jeder Änderung die Version im Manifest.
+
+Ein signiertes Update wird sofort eingespielt. Verlangt es neue Rechte oder neue Server, oder wurde das installierte Plugin nicht aus der Bibliothek installiert, fragt Padly erst nach.
+
+Vorher sichert Padly Dateien und Einstellungen unter `~/Library/Application Support/Padly/Backups/plugins/`. Startet die neue Version nicht, wird die alte wiederhergestellt.
