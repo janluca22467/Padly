@@ -2,7 +2,6 @@
 
 const element = (id) => document.getElementById(id);
 const views = ["loading", "pairing", "deck"];
-const portrait = matchMedia("(orientation: portrait)");
 
 let token = localStorage.getItem("padly.token");
 let socket = null;
@@ -156,10 +155,7 @@ function selectPage(id) {
 }
 
 function arrangement(page) {
-  if (!portrait.matches || page.columns <= page.rows) {
-    return { columns: page.columns, rows: page.rows };
-  }
-  return { columns: page.rows, rows: page.columns };
+  return { columns: page.columns, rows: page.rows };
 }
 
 function render() {
@@ -221,11 +217,17 @@ function layout(next) {
   const width = rect.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
   const height = rect.height - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
   if (width <= 0 || height <= 0) return;
-  const key = Math.floor(Math.max(44, Math.min(180, width / (shape.columns * 1.14 + 0.18), height / (shape.rows * 1.14 + 0.18))));
+  const unit = Math.min(width / shape.columns, height / shape.rows);
+  const gap = Math.round(Math.min(Math.max(unit * 0.09, 6), 18));
+  const pad = Math.round(Math.min(Math.max(unit * 0.1, 8), 20));
+  const keyWidth = Math.floor(Math.max(44, (width - pad * 2 - gap * (shape.columns - 1)) / shape.columns));
+  const keyHeight = Math.floor(Math.max(44, (height - pad * 2 - gap * (shape.rows - 1)) / shape.rows));
   const chassis = element("chassis").style;
-  chassis.setProperty("--key", `${key}px`);
-  chassis.setProperty("--gap", `${Math.round(key * 0.14)}px`);
-  chassis.setProperty("--pad", `${Math.round(key * 0.16)}px`);
+  chassis.setProperty("--kw", `${keyWidth}px`);
+  chassis.setProperty("--kh", `${keyHeight}px`);
+  chassis.setProperty("--key", `${Math.min(keyWidth, keyHeight)}px`);
+  chassis.setProperty("--gap", `${gap}px`);
+  chassis.setProperty("--pad", `${pad}px`);
   chassis.setProperty("--columns", String(shape.columns));
 }
 
@@ -463,7 +465,6 @@ element("board").addEventListener("touchend", (event) => {
   if (state.pages[index]) selectPage(state.pages[index].id);
 });
 
-portrait.addEventListener("change", render);
 element("code").addEventListener("input", (event) => {
   const field = event.target;
   field.value = field.value.replace(/\D/g, "").slice(0, 6);

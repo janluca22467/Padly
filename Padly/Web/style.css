@@ -201,14 +201,14 @@ input {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 6px 10px 8px;
+  padding: 4px 6px 6px;
 }
 
 #chassis {
   display: grid;
   place-items: center;
   padding: var(--pad, 14px);
-  border-radius: calc(var(--key, 80px) * .3 + var(--pad, 14px) * .5);
+  border-radius: calc(var(--key, 80px) * .22 + var(--pad, 14px) * .5);
   background: var(--chassis);
   box-shadow: inset 0 1px 0 var(--chassis-edge), 0 18px 40px -18px rgba(0, 0, 0, .7);
 }
@@ -216,8 +216,8 @@ input {
 #grid {
   display: grid;
   gap: var(--gap, 12px);
-  grid-template-columns: repeat(var(--columns, 4), var(--key, 80px));
-  grid-auto-rows: var(--key, 80px);
+  grid-template-columns: repeat(var(--columns, 4), var(--kw, 80px));
+  grid-auto-rows: var(--kh, 80px);
 }
 
 #empty { color: #b7bcc1; text-align: center; max-width: 28ch; padding: 32px 24px; }
@@ -225,8 +225,8 @@ input {
 .key, .blank {
   container-type: size;
   position: relative;
-  width: var(--key);
-  height: var(--key);
+  width: var(--kw);
+  height: var(--kh);
   border-radius: calc(var(--key) * .2);
   background: var(--well);
   padding: calc(var(--key) * .045);
@@ -303,7 +303,7 @@ input {
   max-width: 100%;
   flex: none;
   font-weight: 650;
-  font-size: clamp(9px, 12.5cqmin, 22px);
+  font-size: clamp(10px, 14cqmin, 24px);
   line-height: 1.12;
   letter-spacing: -.005em;
   text-align: center;
