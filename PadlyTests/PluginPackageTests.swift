@@ -93,6 +93,15 @@ final class PluginPackageTests: XCTestCase {
         }
     }
 
+    func testLibraryImagePathsAreRestricted() throws {
+        XCTAssertTrue(PluginLibrary.isImagePath("images/uhr.png"))
+        for path in ["../geheim.png", "/etc/uhr.png", "images/uhr.svg", "https://example.com/uhr.png/"] {
+            XCTAssertFalse(PluginLibrary.isImagePath(path), path)
+        }
+        let index = Data(#"{"plugins":[{"id":"de.example.test","name":"Test","version":"1.0.0","description":"","package":"packages/test.padplug","sha256":"00"}]}"#.utf8)
+        XCTAssertNil(try PluginLibrary.parse(index).first?.image)
+    }
+
     func testShippedExampleIsValid() throws {
         let url = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appending(path: "Examples/Uhr.padplug")
         let package = try PluginPackage.open(url, appVersion: "1.0")

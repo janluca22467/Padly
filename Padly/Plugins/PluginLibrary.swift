@@ -7,12 +7,15 @@ struct LibraryEntry: Codable, Equatable, Sendable, Identifiable {
     var description: String
     var package: String
     var sha256: String
+    var image: String?
 }
 
 struct PluginLibrary: Sendable {
     static let standard = URL(string: "https://raw.githubusercontent.com/janluca22467/padly-plugins/main/")!
 
     var base = PluginLibrary.standard
+
+    static let maximumImageBytes = 200_000
 
     private struct Index: Decodable {
         var plugins: [LibraryEntry]
@@ -30,6 +33,17 @@ struct PluginLibrary: Sendable {
         return index.plugins.filter {
             ManifestValidator.isValidPluginID($0.id) && ManifestValidator.isSafePath($0.package) && $0.package.hasSuffix(".padplug")
         }
+    }
+
+    func image(for entry: LibraryEntry) async -> Data? {
+        guard let path = entry.image, Self.isImagePath(path),
+              let data = try? await download(path, limit: Self.maximumImageBytes),
+              data.starts(with: [0x89, 0x50, 0x4E, 0x47]) else { return nil }
+        return data
+    }
+
+    static func isImagePath(_ path: String) -> Bool {
+        ManifestValidator.isSafePath(path) && path.hasSuffix(".png")
     }
 
     func package(for entry: LibraryEntry, appVersion: String) async throws -> PluginPackage {

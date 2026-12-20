@@ -86,14 +86,18 @@ case "library" where arguments.count == 2:
     var entries: [[String: Any]] = []
     for name in try FileManager.default.contentsOfDirectory(atPath: root.appending(path: "plugins").path).sorted() where !name.hasPrefix(".") {
         let (manifest, data) = try build(root.appending(path: "plugins/\(name)"), root.appending(path: "packages/\(name).padplug"))
-        entries.append([
+        var entry: [String: Any] = [
             "id": manifest["id"] ?? "",
             "name": manifest["name"] ?? "",
             "version": manifest["version"] ?? "",
             "description": manifest["description"] ?? "",
             "package": "packages/\(name).padplug",
             "sha256": hex(data)
-        ])
+        ]
+        if FileManager.default.fileExists(atPath: root.appending(path: "images/\(name).png").path) {
+            entry["image"] = "images/\(name).png"
+        }
+        entries.append(entry)
     }
     try JSONSerialization.data(withJSONObject: ["plugins": entries], options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]).write(to: root.appending(path: "index.json"))
     print("\(entries.count) Plugins")

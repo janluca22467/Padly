@@ -7,6 +7,7 @@ struct LibraryView: View {
     @State private var entries: [LibraryEntry]?
     @State private var message: String?
     @State private var loading: String?
+    @State private var images: [String: NSImage] = [:]
     private let library = PluginLibrary()
 
     var body: some View {
@@ -17,7 +18,8 @@ struct LibraryView: View {
                     Text("Die Bibliothek ist noch leer.").foregroundStyle(.secondary)
                 }
                 List(entries) { entry in
-                    HStack {
+                    HStack(spacing: 12) {
+                        picture(entry)
                         VStack(alignment: .leading) {
                             Text("\(entry.name) \(entry.version)")
                             Text(entry.description).font(.callout).foregroundStyle(.secondary)
@@ -42,11 +44,28 @@ struct LibraryView: View {
         .frame(width: 520, height: 420)
         .task {
             do {
-                entries = try await library.entries()
+                let found = try await library.entries()
+                entries = found
+                for entry in found {
+                    if let data = await library.image(for: entry) { images[entry.id] = NSImage(data: data) }
+                }
             } catch {
                 message = error.localizedDescription
             }
         }
+    }
+
+    @ViewBuilder
+    private func picture(_ entry: LibraryEntry) -> some View {
+        Group {
+            if let image = images[entry.id] {
+                Image(nsImage: image).resizable().scaledToFit()
+            } else {
+                RoundedRectangle(cornerRadius: 8).fill(.quaternary)
+            }
+        }
+        .frame(width: 48, height: 48)
+        .accessibilityHidden(true)
     }
 
     private func installed(_ entry: LibraryEntry) -> String? {
