@@ -55,11 +55,20 @@ final class DeckService {
                     image: (button.imageData ?? appIcon(button.action)).map { "data:image/png;base64," + $0.base64EncodedString() },
                     color: button.color.css,
                     textColor: button.color.textCSS,
-                    hint: hint(for: button.action)
+                    hint: hint(for: button.action),
+                    status: statusText(for: button)
                 )
             })
         }
         return StateMessage(deviceName: device.name, pages: pages)
+    }
+
+    static let defaultStatus = "Erledigt"
+
+    func statusText(for button: DeckButton) -> String? {
+        guard store.config.showStatus == true else { return nil }
+        let text = (button.statusText ?? "").trimmingCharacters(in: .whitespaces)
+        return text.isEmpty ? Self.defaultStatus : text
     }
 
     func liveMessage() -> LiveMessage {

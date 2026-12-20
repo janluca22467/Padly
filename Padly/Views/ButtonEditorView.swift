@@ -13,6 +13,16 @@ struct ButtonEditorView: View {
     var body: some View {
         Form {
             TextField("Titel", text: binding(\.title) { String($0.prefix(ConfigValidator.maximumTitleLength)) })
+            TextField("Statustext", text: Binding(get: { button.statusText ?? "" }, set: { value in
+                let text = String(value.prefix(ConfigValidator.maximumTitleLength))
+                update { $0.statusText = text.isEmpty ? nil : text }
+            }), prompt: Text(DeckService.defaultStatus))
+            .help("Erscheint kurz auf der Taste, wenn die Aktion geklappt hat.")
+            if model.store.config.showStatus != true {
+                Text("Statustexte sind aus. Einschalten in der Menüleiste unter „Status anzeigen“.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
             Picker("Farbe", selection: binding(\.color)) {
                 ForEach(ButtonColor.presets, id: \.color) { preset in
                     Text(preset.title).tag(preset.color)

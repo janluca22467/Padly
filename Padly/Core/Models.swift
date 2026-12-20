@@ -215,6 +215,7 @@ struct DeckButton: Codable, Equatable, Identifiable, Sendable {
     var imageData: Data?
     var color: ButtonColor
     var action: ButtonAction
+    var statusText: String?
 }
 
 struct DeckPage: Codable, Equatable, Identifiable, Sendable {
@@ -251,6 +252,7 @@ struct DeckConfig: Codable, Equatable, Sendable {
     var version = DeckConfig.currentVersion
     var pages: [DeckPage]
     var scripts: [Script]
+    var showStatus: Bool?
 }
 
 struct GridPreset: Hashable, Identifiable, Sendable {

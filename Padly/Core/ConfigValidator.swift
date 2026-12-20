@@ -67,6 +67,7 @@ enum ConfigValidator {
 
     static func validate(_ button: DeckButton) throws {
         try require(isValidTitle(button.title), "Ein Tastentitel ist zu lang.")
+        try require(isValidTitle(button.statusText ?? ""), "Ein Statustext ist zu lang.")
         try require(isValidSymbol(button.symbol), "Ein Symbolname ist ungültig.")
         try require((button.imageData?.count ?? 0) <= maximumImageBytes, "Ein Tastenbild ist zu groß.")
         try validate(button.action, insideSequence: false)

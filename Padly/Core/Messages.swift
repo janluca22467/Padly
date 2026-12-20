@@ -41,6 +41,7 @@ struct ButtonState: Encodable, Equatable, Sendable {
     var color: String
     var textColor: String
     var hint: String?
+    var status: String?
 }
 
 struct PageState: Encodable, Equatable, Sendable {

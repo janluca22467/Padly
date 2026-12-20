@@ -18,6 +18,11 @@ struct MenuView: View {
                     windows.showMain()
                 }
             }
+            Toggle("Status anzeigen", isOn: Binding(get: { model.store.config.showStatus == true }, set: { value in
+                model.edit { $0.showStatus = value }
+            }))
+            .toggleStyle(.switch)
+            .help("Zeigt nach dem Drücken kurz den Statustext der Taste an.")
             Divider()
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 if model.gate.isOpen(at: context.date) {

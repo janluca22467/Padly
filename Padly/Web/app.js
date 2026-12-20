@@ -70,6 +70,7 @@ function receive(message) {
   } else if (message.type === "result") {
     pending.delete(message.requestID);
     mark(message.buttonID, message.ok ? "done" : "failed");
+    if (message.ok) flash(message.buttonID);
     if (!message.ok) toast(message.message || "Die Aktion ist fehlgeschlagen.");
   } else if (message.type === "unauthorized") {
     forget("Dieses Gerät ist nicht mehr gekoppelt.");
@@ -103,6 +104,30 @@ function mark(buttonID, kind) {
       }
     }, 1200);
   }
+}
+
+function buttonFor(buttonID) {
+  const id = String(buttonID).toLowerCase();
+  for (const page of state?.pages || []) {
+    const found = page.buttons.find((entry) => entry.id.toLowerCase() === id);
+    if (found) return found;
+  }
+  return null;
+}
+
+const flashes = new Map();
+
+function flash(buttonID) {
+  const button = buttonFor(buttonID);
+  const key = keyFor(button?.id ?? buttonID);
+  if (!button?.status || !key) return;
+  const note = key.querySelector(".status");
+  note.textContent = button.status;
+  key.classList.remove("done");
+  void key.offsetWidth;
+  key.classList.add("done");
+  clearTimeout(flashes.get(button.id));
+  flashes.set(button.id, setTimeout(() => key.classList.remove("done"), 1400));
 }
 
 function keyFor(buttonID) {
@@ -264,7 +289,10 @@ function keyElement(button) {
   note.className = "mark";
   note.textContent = button.hint ? "!" : "";
   note.hidden = !button.hint;
-  face.append(label, note);
+  const status = document.createElement("span");
+  status.className = "status";
+  status.setAttribute("aria-live", "polite");
+  face.append(label, note, status);
   key.append(face);
   key.onpointerdown = () => key.classList.add("down");
   key.onpointerup = key.onpointerleave = key.onpointercancel = () => key.classList.remove("down");

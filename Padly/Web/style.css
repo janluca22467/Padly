@@ -321,6 +321,33 @@ input {
   color: #ffd1c9;
 }
 
+.status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 8cqmin;
+  border-radius: inherit;
+  background: var(--color);
+  color: var(--text);
+  font-weight: 750;
+  font-size: clamp(10px, 15cqmin, 26px);
+  line-height: 1.1;
+  text-align: center;
+  overflow-wrap: break-word;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.done .status { animation: status 1.4s ease-out forwards; }
+
+@keyframes status {
+  0% { opacity: 0; transform: scale(.85); }
+  12% { opacity: 1; transform: scale(1); }
+  75% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
 .failed .face { outline: 3px solid var(--danger); outline-offset: -3px; animation: shake .3s; }
 
 .blocked .face { opacity: .55; }
@@ -366,4 +393,8 @@ input {
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .done .status { opacity: 1; }
 }

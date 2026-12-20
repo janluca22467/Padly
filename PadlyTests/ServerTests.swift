@@ -129,6 +129,15 @@ final class ServerTests: XCTestCase {
         XCTAssertFalse(NetworkPolicy.isAllowed(address: [0x2a, 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]))
     }
 
+    func testStatusTextFollowsMenuSwitch() throws {
+        var button = DeckButton(slot: 0, title: "Kopieren", symbol: "doc.on.doc", color: .slate, action: .none)
+        XCTAssertNil(service.statusText(for: button))
+        try service.store.apply { $0.showStatus = true }
+        XCTAssertEqual(service.statusText(for: button), DeckService.defaultStatus)
+        button.statusText = "Kopiert!"
+        XCTAssertEqual(service.statusText(for: button), "Kopiert!")
+    }
+
     func testForbiddenPluginTargets() {
         for address in [[127, 0, 0, 1], [0, 0, 0, 0], [169, 254, 169, 254], [224, 0, 0, 1], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff, 127, 0, 0, 1], [0xfe, 0x80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]] as [[UInt8]] {
             XCTAssertTrue(NetworkPolicy.isForbiddenTarget(address), "\(address)")
