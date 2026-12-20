@@ -20,6 +20,12 @@
 - **Eigene Seiten und Farben**, eigene Bilder oder das Symbol der App
 - **Nur im lokalen Netz**, gekoppelt mit sechsstelligem Code
 
+## Am Mac
+
+Seiten, Tasten und Aktionen legst du im Padly-Fenster an.
+
+<img src="docs/assets/mac.png" width="760" alt="Das Padly-Fenster am Mac mit der Seitenliste, dem Tastenraster und der Auswahl für die Browser-Anzeige">
+
 ## Einrichtung
 
 1. `Padly.xcodeproj` in Xcode öffnen, Schema `Padly`, ausführen.

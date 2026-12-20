@@ -67,14 +67,15 @@ struct LayoutEditorView: View {
 
     private var canvas: some View {
         VStack(alignment: .leading, spacing: 12) {
+            TextField("Seitenname", text: Binding(get: { page.name }, set: { name in
+                let id = page.id
+                model.edit { config in
+                    guard let index = config.pages.firstIndex(where: { $0.id == id }), !name.isEmpty else { return }
+                    config.pages[index].name = String(name.prefix(ConfigValidator.maximumTitleLength))
+                }
+            }))
+            .textFieldStyle(.roundedBorder)
             HStack {
-                TextField("Seitenname", text: Binding(get: { page.name }, set: { name in
-                    let id = page.id
-                    model.edit { config in
-                        guard let index = config.pages.firstIndex(where: { $0.id == id }), !name.isEmpty else { return }
-                        config.pages[index].name = String(name.prefix(ConfigValidator.maximumTitleLength))
-                    }
-                }))
                 Picker("Raster", selection: Binding(get: { GridPreset(columns: page.columns, rows: page.rows) }, set: { preset in
                     let id = page.id
                     model.edit { try $0.resizePage(id, columns: preset.columns, rows: preset.rows) }
