@@ -33,9 +33,11 @@ struct PluginField: Codable, Equatable, Sendable, Identifiable {
     var min: Double?
     var max: Double?
     var secret: Bool?
+    var host: Bool?
 
     var id: String { key }
     var isSecret: Bool { secret == true }
+    var isHost: Bool { host == true }
 
     var fallback: JSONValue {
         if let value = `default`, accepts(value) { return value }
@@ -83,6 +85,16 @@ struct PluginManifest: Codable, Equatable, Sendable, Identifiable {
     var main: String
     var permissions: [PluginPermission]
     var networkHosts: [String]?
+
+    var hasHostSetting: Bool { settings?.contains(where: \.isHost) == true }
+
+    /// Feste Server aus dem Paket plus die Adressen, die der Nutzer am Mac eingetragen hat.
+    func allowedHosts(settings values: [String: JSONValue]) -> Set<String> {
+        let entered = (settings ?? []).filter(\.isHost).compactMap { field in
+            values[field.key]?.string.flatMap { URL(string: $0)?.host()?.lowercased() }
+        }
+        return Set(networkHosts ?? []).union(entered.filter(ManifestValidator.isValidHost))
+    }
     var actions: [PluginAction]
     var settings: [PluginField]?
     var files: [String: String]
@@ -123,7 +135,7 @@ enum ManifestValidator {
         try require(Set(manifest.permissions).count == manifest.permissions.count, "Berechtigungen sind doppelt.")
         let hosts = manifest.networkHosts ?? []
         try require(hosts.count <= 10 && hosts.allSatisfy(isValidHost), "Ein Servername ist ungültig.")
-        try require(manifest.permissions.contains(.network) == !hosts.isEmpty, "Netzwerkzugriff und networkHosts gehören zusammen.")
+        try require(manifest.permissions.contains(.network) == (!hosts.isEmpty || manifest.hasHostSetting), "Netzwerkzugriff braucht networkHosts oder ein Adressfeld in den Einstellungen.")
         try require((1...30).contains(manifest.actions.count), "Ein Plugin braucht 1 bis 30 Aktionen.")
         try require(Set(manifest.actions.map(\.id)).count == manifest.actions.count, "Aktions-IDs sind doppelt.")
         for action in manifest.actions {
@@ -145,6 +157,9 @@ enum ManifestValidator {
             try require(field.type != .choice || !(field.options ?? []).isEmpty, "Ein Auswahlfeld hat keine Optionen.")
             try require(!field.isSecret || (allowsSecrets && field.type == .text), "Geheimnisse sind nur als Text in den Einstellungen erlaubt.")
             try require(allowsSecrets || field.type != .file, "Dateipfade sind nur in den Einstellungen erlaubt.")
+            try require(!field.isHost || (allowsSecrets && field.type == .text && !field.isSecret), "Adressfelder sind nur als sichtbarer Text in den Einstellungen erlaubt.")
+            // Ohne Vorgabe: Nur was der Nutzer selbst einträgt, gibt eine Adresse frei.
+            try require(!field.isHost || field.default == nil, "Adressfelder dürfen keinen Vorgabewert haben.")
             try require(field.type != .file || field.default == nil, "Dateipfade dürfen keinen Vorgabewert haben.")
         }
     }

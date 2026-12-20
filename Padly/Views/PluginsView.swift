@@ -98,6 +98,10 @@ struct PluginsView: View {
                                 message = error.localizedDescription
                             }
                         }
+                        if plugin.manifest?.hasHostSetting == true {
+                            Text("Mit einer eingetragenen Adresse erlaubst du dem Plugin, sie anzusprechen. Möglich sind Servernamen und private IPv4-Adressen.")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
                     }
                 }
                 if let lines = manager.logs[plugin.id], !lines.isEmpty {
@@ -193,6 +197,9 @@ struct PluginApprovalView: View {
             ForEach(manifest.permissions, id: \.self) { Text("• " + $0.title) }
             if let hosts = manifest.networkHosts, !hosts.isEmpty {
                 Text("Server: " + hosts.joined(separator: ", "))
+            }
+            if manifest.hasHostSetting {
+                Text("Dazu kommen Adressen, die du später in den Einstellungen einträgst.")
             }
             Divider()
             Text(trust)

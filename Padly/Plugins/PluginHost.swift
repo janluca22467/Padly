@@ -60,7 +60,8 @@ struct PluginHost {
             }
             try await system.runScript(path: path)
         case .network:
-            let (status, body) = try await system.fetch(try request(params), allowedHosts: Set(manifest.networkHosts ?? []))
+            let allowedHosts = manifest.allowedHosts(settings: settings())
+            let (status, body) = try await system.fetch(try request(params, allowedHosts: allowedHosts), allowedHosts: allowedHosts)
             return .object(["status": .number(Double(status)), "body": .string(body)])
         case .notifications:
             let title = String((params["title"].string ?? manifest.name).prefix(100))
@@ -69,10 +70,10 @@ struct PluginHost {
         return .bool(true)
     }
 
-    private func request(_ params: JSONValue) throws -> URLRequest {
+    private func request(_ params: JSONValue, allowedHosts: Set<String>) throws -> URLRequest {
         guard let text = params["url"].string, let url = URL(string: text), Self.isWeb(url),
-              let host = url.host()?.lowercased(), (manifest.networkHosts ?? []).contains(host), url.user() == nil else {
-            throw PluginError("Diese Adresse ist im Manifest nicht freigegeben.")
+              let host = url.host()?.lowercased(), allowedHosts.contains(host), url.user() == nil else {
+            throw PluginError("Diese Adresse ist nicht freigegeben.")
         }
         var request = URLRequest(url: url, timeoutInterval: 8)
         let method = params["method"].string ?? "GET"

@@ -60,4 +60,30 @@ final class PluginPermissionTests: XCTestCase {
         let reply = try await host.handle(method: "host.network.fetch", params: .object(["url": .string("https://api.example.com/v1")]), userInitiated: false)
         XCTAssertEqual(reply["status"].number, 200)
     }
+
+    func testAddressEnteredByUserIsAllowed() async throws {
+        let files = try TestPlugin.files(code: "1", permissions: ["network"]) { manifest in
+            manifest["settings"] = [["key": "url", "type": "text", "title": "Adresse", "host": true]]
+        }
+        let manifest = try PluginPackage.load(files: files, appVersion: "1.0").manifest
+        var entered = ""
+        let host = PluginHost(manifest: manifest, approved: [.network], settings: { ["url": .string(entered)] }, system: system)
+        let fetch = JSONValue.object(["url": .string("http://192.168.1.20:8123/api/")])
+        await expectDenied(host, "host.network.fetch", fetch, userInitiated: false)
+        entered = "http://192.168.1.20:8123"
+        let reply = try await host.handle(method: "host.network.fetch", params: fetch, userInitiated: false)
+        XCTAssertEqual(reply["status"].number, 200)
+        await expectDenied(host, "host.network.fetch", .object(["url": .string("http://192.168.1.21/")]))
+        for forbidden in ["http://127.0.0.1:8123", "http://8.8.8.8"] {
+            entered = forbidden
+            await expectDenied(host, "host.network.fetch", .object(["url": .string(forbidden)]))
+        }
+    }
+
+    func testAddressFieldMustNotHaveDefault() throws {
+        let files = try TestPlugin.files(code: "1", permissions: ["network"]) { manifest in
+            manifest["settings"] = [["key": "url", "type": "text", "title": "Adresse", "host": true, "default": "http://192.168.1.20"]]
+        }
+        XCTAssertThrowsError(try PluginPackage.load(files: files, appVersion: "1.0"))
+    }
 }

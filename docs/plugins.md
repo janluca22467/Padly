@@ -49,12 +49,12 @@ Weichen installierte Dateien von den bestätigten ab, wird das Plugin nicht gest
 | `description`, `author`, `origin` | nein | werden angezeigt, nicht geprüft |
 | `main` | ja | Pfad der JavaScript-Datei, höchstens 300 KB |
 | `permissions` | ja | `keyboard`, `media`, `apps`, `shell`, `network`, `notifications` |
-| `networkHosts` | bei `network` | höchstens 10 Einträge: Servernamen, `.local`-Namen oder private IPv4-Adressen (nicht `127.0.0.1`) |
+| `networkHosts` | bei `network` | höchstens 10 Einträge (entbehrlich, wenn ein Einstellungsfeld `host` hat): Servernamen, `.local`-Namen oder private IPv4-Adressen (nicht `127.0.0.1`) |
 | `actions` | ja | 1 bis 30: `id`, `title`, `symbol` (SF Symbol), `icon`, `permissions`, `parameters` |
 | `settings` | nein | Felder der Einstellungen |
 | `files` | ja | `{ "pfad": "sha256" }` für jede Datei außer `manifest.json` |
 
-Felder: `key`, `type` (`text`, `number`, `choice`, `toggle`, `file`), `title`, `default`, `options` (`value`, `title`), `min`, `max`, `secret`. `secret` und `file` sind nur in `settings` erlaubt. Geheimnisse liegen im Schlüsselbund, alles andere in `Application Support/Padly/PluginData`. Einstellungen ändert man am Mac.
+Felder: `key`, `type` (`text`, `number`, `choice`, `toggle`, `file`), `title`, `default`, `options` (`value`, `title`), `min`, `max`, `secret`. `secret`, `file` und `host` sind nur in `settings` erlaubt. Ein Textfeld mit `"host": true` nimmt eine vollständige Adresse auf (`http://192.168.1.20:8123`); ihr Server ist dann zusätzlich zu `networkHosts` erlaubt. Es gelten dieselben Regeln wie dort, und ein Vorgabewert ist nicht möglich, damit nur selbst Eingetragenes zählt. Geheimnisse liegen im Schlüsselbund, alles andere in `Application Support/Padly/PluginData`. Einstellungen ändert man am Mac.
 
 Grenzen des Pakets: 5 MB, entpackt 8 MB, 200 Dateien, keine Verknüpfungen, keine verschlüsselten Einträge.
 
@@ -85,7 +85,7 @@ Zustände gelten je Aktion und erscheinen sofort auf allen Tasten mit dieser Akt
 | `media(command)` (`playPause`, `nextTrack`, `previousTrack`, `volumeUp`, `volumeDown`, `mute`) | `media` | ja |
 | `openApp(bundleIdentifier)` | `apps` | ja |
 | `runScript(einstellungsSchlüssel)` startet die am Mac gewählte Datei, ohne Argumente | `shell` | ja |
-| `fetch(url, { method, headers, body })` HTTPS oder HTTP (unverschlüsselt) zu `networkHosts`, Antwort bis 256 KB | `network` | nein |
+| `fetch(url, { method, headers, body })` HTTPS oder HTTP (unverschlüsselt) zu `networkHosts` und eingetragenen Adressen, Antwort bis 256 KB | `network` | nein |
 | `notify(title, body)` | `notifications` | nein |
 
 ### RPC-Protokoll
