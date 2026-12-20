@@ -23,6 +23,25 @@ struct GeneralView: View {
                     Text(reason).foregroundStyle(Color.warning)
                 }
             }
+            Section("Klickgeräusch im Browser") {
+                Toggle("Beim Drücken abspielen", isOn: sound(\.enabled))
+                Picker("Klang", selection: sound(\.sound)) {
+                    ForEach(ClickSound.allCases) { Text($0.title).tag($0) }
+                }
+                .disabled(!(model.store.config.sound?.enabled ?? false))
+                LabeledContent("Lautstärke") {
+                    HStack {
+                        Slider(value: sound(\.volume), in: 0.05...1)
+                        Text("\(Int(((model.store.config.sound?.volume ?? SoundSettings().volume) * 100).rounded())) %")
+                            .monospacedDigit()
+                            .frame(width: 44, alignment: .trailing)
+                    }
+                }
+                .disabled(!(model.store.config.sound?.enabled ?? false))
+                Text("Das Handy spielt den Klang ab. Steht es auf lautlos, bleibt es meist still.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
             Section("Berechtigungen") {
                 LabeledContent("Bedienungshilfen", value: model.hasAccessibility ? "Erteilt" : "Fehlt")
                 if !model.hasAccessibility {
@@ -112,6 +131,16 @@ struct GeneralView: View {
         } catch {
             message = error.localizedDescription
         }
+    }
+
+    private func sound<Value>(_ path: WritableKeyPath<SoundSettings, Value>) -> Binding<Value> {
+        Binding(get: { (model.store.config.sound ?? SoundSettings())[keyPath: path] }, set: { value in
+            model.edit { config in
+                var settings = config.sound ?? SoundSettings()
+                settings[keyPath: path] = value
+                config.sound = settings
+            }
+        })
     }
 }
 

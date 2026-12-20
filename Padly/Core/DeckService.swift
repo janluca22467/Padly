@@ -60,7 +60,12 @@ final class DeckService {
                 )
             })
         }
-        return StateMessage(deviceName: device.name, pages: pages)
+        return StateMessage(deviceName: device.name, pages: pages, sound: soundState())
+    }
+
+    func soundState() -> SoundState? {
+        guard let settings = store.config.sound, settings.enabled, settings.volume > 0 else { return nil }
+        return SoundState(name: settings.sound.rawValue, volume: min(max(settings.volume, 0), 1))
     }
 
     static let defaultStatus = "Erledigt"

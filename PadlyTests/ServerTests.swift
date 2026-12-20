@@ -138,6 +138,15 @@ final class ServerTests: XCTestCase {
         XCTAssertEqual(service.statusText(for: button), "Kopiert!")
     }
 
+    func testSoundIsSentOnlyWhenEnabled() throws {
+        XCTAssertNil(service.soundState())
+        try service.store.apply { $0.sound = SoundSettings(enabled: true, sound: .glass, volume: 0.4) }
+        XCTAssertEqual(service.soundState(), SoundState(name: "glass", volume: 0.4))
+        try service.store.apply { $0.sound?.enabled = false }
+        XCTAssertNil(service.soundState())
+        XCTAssertThrowsError(try service.store.apply { $0.sound = SoundSettings(enabled: true, sound: .tick, volume: 3) })
+    }
+
     func testForbiddenPluginTargets() {
         for address in [[127, 0, 0, 1], [0, 0, 0, 0], [169, 254, 169, 254], [224, 0, 0, 1], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff, 127, 0, 0, 1], [0xfe, 0x80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]] as [[UInt8]] {
             XCTAssertTrue(NetworkPolicy.isForbiddenTarget(address), "\(address)")

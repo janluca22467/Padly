@@ -253,6 +253,29 @@ struct DeckConfig: Codable, Equatable, Sendable {
     var pages: [DeckPage]
     var scripts: [Script]
     var showStatus: Bool?
+    var sound: SoundSettings?
+}
+
+enum ClickSound: String, Codable, CaseIterable, Identifiable, Sendable {
+    case click, tick, pop, clack, glass
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .click: "Klick"
+        case .tick: "Tick"
+        case .pop: "Plopp"
+        case .clack: "Klack"
+        case .glass: "Glas"
+        }
+    }
+}
+
+struct SoundSettings: Codable, Equatable, Sendable {
+    var enabled = false
+    var sound = ClickSound.click
+    var volume = 0.6
 }
 
 struct GridPreset: Hashable, Identifiable, Sendable {

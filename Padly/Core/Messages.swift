@@ -53,10 +53,16 @@ struct PageState: Encodable, Equatable, Sendable {
     var buttons: [ButtonState]
 }
 
+struct SoundState: Encodable, Equatable, Sendable {
+    var name: String
+    var volume: Double
+}
+
 struct StateMessage: Encodable, Equatable, Sendable {
     var type = "state"
     var deviceName: String
     var pages: [PageState]
+    var sound: SoundState?
 }
 
 struct LiveMessage: Encodable, Equatable, Sendable {

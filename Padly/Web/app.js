@@ -300,18 +300,70 @@ function keyElement(button) {
   return key;
 }
 
+let audio = null;
+
+function tone(context, output, time, { type = "sine", from, to = from, decay, gain }) {
+  const oscillator = context.createOscillator();
+  oscillator.type = type;
+  oscillator.frequency.setValueAtTime(from, time);
+  if (to !== from) oscillator.frequency.exponentialRampToValueAtTime(to, time + decay);
+  const envelope = context.createGain();
+  envelope.gain.setValueAtTime(0.0001, time);
+  envelope.gain.exponentialRampToValueAtTime(gain, time + 0.002);
+  envelope.gain.exponentialRampToValueAtTime(0.0001, time + decay);
+  oscillator.connect(envelope).connect(output);
+  oscillator.start(time);
+  oscillator.stop(time + decay + 0.02);
+}
+
+function noise(context, output, time, { decay, filter, frequency, gain }) {
+  const length = Math.ceil(context.sampleRate * (decay + 0.02));
+  const buffer = context.createBuffer(1, length, context.sampleRate);
+  const samples = buffer.getChannelData(0);
+  for (let index = 0; index < length; index += 1) samples[index] = Math.random() * 2 - 1;
+  const source = context.createBufferSource();
+  source.buffer = buffer;
+  const shape = context.createBiquadFilter();
+  shape.type = filter;
+  shape.frequency.value = frequency;
+  const envelope = context.createGain();
+  envelope.gain.setValueAtTime(gain, time);
+  envelope.gain.exponentialRampToValueAtTime(0.0001, time + decay);
+  source.connect(shape).connect(envelope).connect(output);
+  source.start(time);
+  source.stop(time + decay + 0.02);
+}
+
+const voices = {
+  click: (context, output, time) => {
+    noise(context, output, time, { decay: 0.025, filter: "highpass", frequency: 2500, gain: 0.9 });
+    tone(context, output, time, { from: 1800, to: 900, decay: 0.02, gain: 0.3 });
+  },
+  tick: (context, output, time) => tone(context, output, time, { from: 2400, decay: 0.03, gain: 0.5 }),
+  pop: (context, output, time) => tone(context, output, time, { from: 700, to: 160, decay: 0.08, gain: 0.9 }),
+  clack: (context, output, time) => {
+    tone(context, output, time, { type: "triangle", from: 320, to: 180, decay: 0.06, gain: 0.8 });
+    noise(context, output, time, { decay: 0.03, filter: "bandpass", frequency: 1200, gain: 0.6 });
+  },
+  glass: (context, output, time) => {
+    tone(context, output, time, { from: 1760, decay: 0.35, gain: 0.35 });
+    tone(context, output, time, { from: 2640, decay: 0.25, gain: 0.18 });
+  },
+};
+
 function tap() {
   try { navigator.vibrate?.(12); } catch {}
-  const label = document.createElement("label");
-  label.ariaHidden = "true";
-  label.style.display = "none";
-  const input = document.createElement("input");
-  input.type = "checkbox";
-  input.setAttribute("switch", "");
-  label.append(input);
-  document.head.append(label);
-  label.click();
-  label.remove();
+  const sound = state?.sound;
+  const voice = sound && voices[sound.name];
+  if (!voice) return;
+  try {
+    audio ??= new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state !== "running") audio.resume();
+    const output = audio.createGain();
+    output.gain.value = Math.min(Math.max(sound.volume, 0), 1);
+    output.connect(audio.destination);
+    voice(audio, output, audio.currentTime + 0.005);
+  } catch {}
 }
 
 function press(button) {

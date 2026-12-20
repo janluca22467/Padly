@@ -54,6 +54,9 @@ enum ConfigValidator {
         try require(Set(buttonIDs).count == buttonIDs.count, "Tasten-IDs sind doppelt.")
         for page in config.pages { try validate(page) }
         for script in config.scripts { try validate(script) }
+        if let volume = config.sound?.volume {
+            try require(volume.isFinite && (0...1).contains(volume), "Die Lautstärke ist ungültig.")
+        }
     }
 
     static func validate(_ page: DeckPage) throws {
