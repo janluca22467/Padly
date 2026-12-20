@@ -223,6 +223,7 @@ struct DeckPage: Codable, Equatable, Identifiable, Sendable {
     var columns: Int
     var rows: Int
     var buttons: [DeckButton]
+    var fill: Bool?
 
     var capacity: Int { columns * rows }
 

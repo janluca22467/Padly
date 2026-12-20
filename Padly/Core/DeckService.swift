@@ -45,7 +45,7 @@ final class DeckService {
 
     func state(for device: PairedDevice) -> StateMessage {
         let pages = store.config.pages.map { page in
-            PageState(id: page.id, name: page.name, columns: page.columns, rows: page.rows, buttons: page.buttons.map { button in
+            PageState(id: page.id, name: page.name, columns: page.columns, rows: page.rows, fill: page.fill ?? false, buttons: page.buttons.map { button in
                 let live = live(for: button)
                 return ButtonState(
                     id: button.id,

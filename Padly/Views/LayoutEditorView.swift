@@ -82,6 +82,17 @@ struct LayoutEditorView: View {
                     ForEach(presets) { Text($0.title).tag($0) }
                 }
                 .fixedSize()
+                Picker("Im Browser", selection: Binding(get: { page.fill ?? false }, set: { value in
+                    let id = page.id
+                    model.edit { config in
+                        guard let index = config.pages.firstIndex(where: { $0.id == id }) else { return }
+                        config.pages[index].fill = value
+                    }
+                })) {
+                    Text("Ganzes Raster").tag(false)
+                    Text("Tasten ausfüllen").tag(true)
+                }
+                .fixedSize()
             }
             if let notice = model.notice {
                 Text(notice).foregroundStyle(Color.warning)

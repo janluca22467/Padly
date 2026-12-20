@@ -38,7 +38,8 @@ Apps starten, Skripte und „Bildschirm aus“ funktionieren ohne Bedienungshilf
 ## Tasten und Seiten
 
 - Der Browser zeigt nur Seiten und Tasten. Angelegt und geändert wird ausschließlich am Mac.
-- Die Tasten füllen den ganzen Bildschirm. Im Hochformat werden Spalten und Zeilen getauscht.
+- Das Raster füllt den ganzen Bildschirm, freie Plätze bleiben frei. Pro Seite lässt sich am Mac unter „Im Browser“ stattdessen „Tasten ausfüllen“ wählen, dann fallen leere Zeilen und Spalten weg.
+- Im Hochformat werden Spalten und Zeilen getauscht.
 - Farben: acht Vorgaben oder eine eigene Farbe. Die Schrift wird je nach Helligkeit hell oder dunkel.
 - Symbole: eigener Symbolsatz, eigenes Bild oder bei „App starten“ automatisch das Symbol der App.
 - Aktionen: Tastenkürzel, App starten, Systemaktion, Skript, Mehrfachaktion mit Verzögerungen, Plugin-Aktion.

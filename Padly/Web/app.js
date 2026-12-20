@@ -147,15 +147,20 @@ function render() {
     return tab;
   }));
 
-  const layout = arrangement(page);
-  const columns = layout.columns;
-  const last = Math.max(-1, ...page.buttons.map((entry) => entry.slot));
-  const rows = Math.max(1, Math.min(layout.rows, Math.ceil((last + 1) / columns)));
-  const cells = [];
-  for (let slot = 0; slot < columns * rows; slot += 1) {
-    const button = page.buttons.find((entry) => entry.slot === slot);
-    cells.push(button ? keyElement(button) : document.createElement("div"));
+  let { columns, rows } = arrangement(page);
+  let slots = Array.from({ length: columns * rows }, (_, slot) => slot);
+  if (page.fill && page.buttons.length > 0) {
+    const used = new Set(page.buttons.map((entry) => entry.slot));
+    const usedRows = [...new Set([...used].map((slot) => Math.floor(slot / columns)))].sort((a, b) => a - b);
+    const usedColumns = [...new Set([...used].map((slot) => slot % columns))].sort((a, b) => a - b);
+    slots = usedRows.flatMap((row) => usedColumns.map((column) => row * columns + column));
+    columns = usedColumns.length;
+    rows = usedRows.length;
   }
+  const cells = slots.map((slot) => {
+    const button = page.buttons.find((entry) => entry.slot === slot);
+    return button ? keyElement(button) : document.createElement("div");
+  });
   const grid = element("grid");
   grid.style.gridTemplateColumns = `repeat(${columns}, minmax(0, 1fr))`;
   grid.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;

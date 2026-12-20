@@ -48,6 +48,7 @@ struct PageState: Encodable, Equatable, Sendable {
     var name: String
     var columns: Int
     var rows: Int
+    var fill: Bool
     var buttons: [ButtonState]
 }
 
