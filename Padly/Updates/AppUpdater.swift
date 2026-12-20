@@ -21,7 +21,7 @@ struct AppRelease: Codable, Equatable, Sendable {
 }
 
 struct AppUpdater: Sendable {
-    static let standard = URL(string: "https://raw.githubusercontent.com/janluca22467/padly-releases/main/")!
+    static let standard = URL(string: "https://github.com/janluca22467/Padly/releases/latest/download/")!
     static let maximumArchiveBytes = 100_000_000
 
     var base = AppUpdater.standard

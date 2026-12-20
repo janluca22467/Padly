@@ -20,6 +20,10 @@
 - **Eigene Seiten und Farben**, eigene Bilder oder das Symbol der App
 - **Nur im lokalen Netz**, gekoppelt mit sechsstelligem Code
 
+## Laden
+
+**[Neueste Version herunterladen](https://github.com/janluca22467/Padly/releases/latest)**, die ZIP entpacken und `Padly.app` in den Programme-Ordner ziehen. Ab macOS 14. Die App ist nicht notarisiert: beim ersten Start in den Systemeinstellungen unter „Datenschutz & Sicherheit“ auf „Dennoch öffnen“ klicken.
+
 ## Am Mac
 
 Seiten, Tasten und Aktionen legst du im Padly-Fenster an.
@@ -77,7 +81,12 @@ Padly prüft beim Start und alle sechs Stunden auf neue Versionen, außerdem üb
 - **Padly:** fragt vor dem Aktualisieren, sichert die bisherige App und startet neu. Eingespielt wird nur, was zur Update-Signatur und zur Code-Signatur der laufenden App passt.
 - **Plugins:** werden mit Sicherung sofort aktualisiert. Bei neuen Rechten fragt Padly vorher.
 
-Ein Release baust du mit `swift tools/release.swift "Was ist neu"`. Die Dateien aus `dist/release/` gehören in das Repository `janluca22467/padly-releases`.
+Ein Release entsteht so (vorher `MARKETING_VERSION` erhöhen):
+
+```bash
+swift tools/release.swift "Was ist neu"
+gh release create v1.2 dist/release/Padly-1.2.zip dist/release/update.json --title "Padly 1.2"
+```
 
 ## Sicherheitsmodell
 
