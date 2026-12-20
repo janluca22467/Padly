@@ -301,8 +301,17 @@ function keyElement(button) {
 }
 
 function tap() {
-  if (navigator.vibrate) navigator.vibrate(12);
-  else element("haptic").click();
+  try { navigator.vibrate?.(12); } catch {}
+  const label = document.createElement("label");
+  label.ariaHidden = "true";
+  label.style.display = "none";
+  const input = document.createElement("input");
+  input.type = "checkbox";
+  input.setAttribute("switch", "");
+  label.append(input);
+  document.head.append(label);
+  label.click();
+  label.remove();
 }
 
 function press(button) {
@@ -311,11 +320,11 @@ function press(button) {
     return;
   }
   if (feedback.get(button.id) === "busy") return;
+  tap();
   const requestID = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   if (send({ type: "press", buttonID: button.id, requestID })) {
     pending.set(requestID, button.id);
     mark(button.id, "busy");
-    tap();
   }
 }
 

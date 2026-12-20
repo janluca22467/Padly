@@ -357,17 +357,6 @@ input {
   75% { translate: 3px 0; }
 }
 
-#haptic {
-  position: fixed;
-  left: -100px;
-  top: 0;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  opacity: 0;
-  pointer-events: none;
-}
-
 #dots {
   flex: none;
   display: flex;
