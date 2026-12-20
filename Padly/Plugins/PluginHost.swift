@@ -70,7 +70,7 @@ struct PluginHost {
     }
 
     private func request(_ params: JSONValue) throws -> URLRequest {
-        guard let text = params["url"].string, let url = URL(string: text), url.scheme == "https",
+        guard let text = params["url"].string, let url = URL(string: text), Self.isWeb(url),
               let host = url.host()?.lowercased(), (manifest.networkHosts ?? []).contains(host), url.user() == nil else {
             throw PluginError("Diese Adresse ist im Manifest nicht freigegeben.")
         }
@@ -85,6 +85,10 @@ struct PluginHost {
         request.httpBody = params["body"].string.map { Data($0.utf8) }
         return request
     }
+
+    nonisolated static func isWeb(_ url: URL) -> Bool {
+        ["https", "http"].contains(url.scheme)
+    }
 }
 
 private final class RedirectGuard: NSObject, URLSessionTaskDelegate {
@@ -95,7 +99,8 @@ private final class RedirectGuard: NSObject, URLSessionTaskDelegate {
     }
 
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest, completionHandler: @escaping @Sendable (URLRequest?) -> Void) {
-        let allowed = request.url?.scheme == "https" && allowedHosts.contains(request.url?.host()?.lowercased() ?? "")
+        let downgraded = task.originalRequest?.url?.scheme == "https" && request.url?.scheme != "https"
+        let allowed = !downgraded && request.url.map(PluginHost.isWeb) == true && allowedHosts.contains(request.url?.host()?.lowercased() ?? "")
         completionHandler(allowed ? request : nil)
     }
 }

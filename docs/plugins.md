@@ -85,7 +85,7 @@ Zustände gelten je Aktion und erscheinen sofort auf allen Tasten mit dieser Akt
 | `media(command)` (`playPause`, `nextTrack`, `previousTrack`, `volumeUp`, `volumeDown`, `mute`) | `media` | ja |
 | `openApp(bundleIdentifier)` | `apps` | ja |
 | `runScript(einstellungsSchlüssel)` startet die am Mac gewählte Datei, ohne Argumente | `shell` | ja |
-| `fetch(url, { method, headers, body })` nur HTTPS zu `networkHosts`, Antwort bis 256 KB | `network` | nein |
+| `fetch(url, { method, headers, body })` HTTPS oder HTTP (unverschlüsselt) zu `networkHosts`, Antwort bis 256 KB | `network` | nein |
 | `notify(title, body)` | `notifications` | nein |
 
 ### RPC-Protokoll

@@ -53,9 +53,10 @@ final class PluginPermissionTests: XCTestCase {
 
     func testNetworkIsLimitedToDeclaredHosts() async throws {
         let host = try host(permissions: ["network"], approved: [.network])
-        for url in ["http://api.example.com", "https://evil.example.com", "https://127.0.0.1", "file:///etc/passwd", "https://user@api.example.com"] {
+        for url in ["ftp://api.example.com", "http://evil.example.com", "https://evil.example.com", "https://127.0.0.1", "file:///etc/passwd", "https://user@api.example.com"] {
             await expectDenied(host, "host.network.fetch", .object(["url": .string(url)]))
         }
+        _ = try await host.handle(method: "host.network.fetch", params: .object(["url": .string("http://api.example.com/v1")]), userInitiated: false)
         let reply = try await host.handle(method: "host.network.fetch", params: .object(["url": .string("https://api.example.com/v1")]), userInitiated: false)
         XCTAssertEqual(reply["status"].number, 200)
     }

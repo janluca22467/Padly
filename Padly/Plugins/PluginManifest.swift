@@ -9,7 +9,7 @@ enum PluginPermission: String, Codable, CaseIterable, Sendable {
         case .media: "Lautstärke und Medienwiedergabe steuern"
         case .apps: "Apps öffnen"
         case .shell: "Von dir ausgewählte Skriptdateien ausführen"
-        case .network: "Verbindungen ins Internet zu den genannten Servern"
+        case .network: "Verbindungen ins Internet zu den genannten Servern, auch unverschlüsselt (HTTP)"
         case .notifications: "Mitteilungen anzeigen"
         }
     }
