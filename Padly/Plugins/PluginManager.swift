@@ -29,6 +29,7 @@ final class PluginManager {
     private(set) var statuses: [String: PluginProcess.Status] = [:]
     private(set) var states: [String: [String: LiveState]] = [:]
     private(set) var logs: [String: [String]] = [:]
+    private(set) var options: [String: [String: [PluginField.Option]]] = [:]
     var lastError: String?
 
     @ObservationIgnored var onStructureChange: () -> Void = {}
@@ -197,7 +198,14 @@ final class PluginManager {
     }
 
     func liveState(for reference: PluginReference) -> LiveState? {
-        states[reference.pluginID]?[reference.actionID]
+        let own = Self.stateKey(reference.actionID, reference.parameters)
+        return states[reference.pluginID]?[own] ?? states[reference.pluginID]?[reference.actionID]
+    }
+
+    /// Ein Status kann für die ganze Aktion gelten oder nur für Tasten mit bestimmten Parametern.
+    private static func stateKey(_ action: String, _ parameters: [String: JSONValue]) -> String {
+        let parts = parameters.compactMap { key, value in value.string.map { "\(key)=\($0)" } }.sorted()
+        return ([action] + parts).joined(separator: "\u{1}")
     }
 
     func iconData(pluginID: String, actionID: String) -> Data? {
@@ -221,7 +229,10 @@ final class PluginManager {
         process.onStatus = { [weak self] status in
             guard let self else { return }
             statuses[id] = status
-            if status != .running { states[id] = nil }
+            if status != .running {
+                states[id] = nil
+                options[id] = nil
+            }
             onStructureChange()
         }
         process.onNotification = { [weak self] method, params in
@@ -252,9 +263,17 @@ final class PluginManager {
                 title: params["title"].string.map { String($0.prefix(ConfigValidator.maximumTitleLength)) },
                 symbol: params["symbol"].string.flatMap { ConfigValidator.isValidSymbol($0) && !$0.isEmpty ? $0 : nil }
             )
-            guard states[id]?[action] != next else { return }
-            states[id, default: [:]][action] = next
+            let key = Self.stateKey(action, params["parameters"].object ?? [:])
+            guard states[id]?[key] != next, states[id]?[key] != nil || (states[id]?.count ?? 0) < 2_000 else { return }
+            states[id, default: [:]][key] = next
             onStateChange()
+        case "options.set":
+            guard let key = params["key"].string else { return }
+            let next = (params["options"].array ?? []).prefix(1_000).compactMap { entry -> PluginField.Option? in
+                guard let value = entry["value"].string, value.count <= 200, let title = entry["title"].string else { return nil }
+                return PluginField.Option(value: value, title: String(title.prefix(100)))
+            }
+            if options[id]?[key] != next { options[id, default: [:]][key] = next }
         case "log":
             guard let message = params["message"].string else { return }
             logs[id] = Array(((logs[id] ?? []) + [String(message.prefix(300))]).suffix(20))

@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 struct SchemaForm: View {
     let fields: [PluginField]
     let values: [String: JSONValue]
+    var dynamicOptions: [String: [PluginField.Option]] = [:]
     let onChange: (String, JSONValue) -> Void
     @State private var fileKey: String?
 
@@ -23,6 +24,15 @@ struct SchemaForm: View {
         values[field.key] ?? field.fallback
     }
 
+    private func choices(_ field: PluginField) -> [PluginField.Option] {
+        guard field.isDynamic else { return field.options ?? [] }
+        var list = dynamicOptions[field.key] ?? []
+        let chosen = value(field).string ?? ""
+        // Die gespeicherte Wahl bleibt sichtbar, auch wenn das Plugin sie gerade nicht anbietet.
+        if !chosen.isEmpty && !list.contains(where: { $0.value == chosen }) { list.insert(.init(value: chosen, title: chosen), at: 0) }
+        return [.init(value: "", title: list.isEmpty ? "Noch keine Einträge" : "Wählen…")] + list
+    }
+
     @ViewBuilder
     private func row(_ field: PluginField) -> some View {
         switch field.type {
@@ -36,7 +46,7 @@ struct SchemaForm: View {
             Toggle(field.title, isOn: Binding(get: { value(field).bool ?? false }, set: { onChange(field.key, .bool($0)) }))
         case .choice:
             Picker(field.title, selection: Binding(get: { value(field).string ?? "" }, set: { onChange(field.key, .string($0)) })) {
-                ForEach(field.options ?? [], id: \.value) { Text($0.title).tag($0.value) }
+                ForEach(choices(field), id: \.value) { Text($0.title).tag($0.value) }
             }
         case .file:
             LabeledContent(field.title) {
@@ -102,7 +112,7 @@ struct PluginActionPicker: View {
                 ForEach(choices, id: \.title) { Text($0.title).tag("\($0.reference.pluginID)/\($0.reference.actionID)") }
             }
             if let reference = current, let fields = model.plugins.plugin(reference.pluginID)?.manifest?.action(reference.actionID)?.parameters {
-                SchemaForm(fields: fields, values: reference.parameters) { key, value in
+                SchemaForm(fields: fields, values: reference.parameters, dynamicOptions: model.plugins.options[reference.pluginID] ?? [:]) { key, value in
                     var next = reference
                     next.parameters[key] = value
                     action = .plugin(next)

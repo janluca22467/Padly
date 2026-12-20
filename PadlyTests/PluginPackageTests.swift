@@ -108,4 +108,13 @@ final class PluginPackageTests: XCTestCase {
         XCTAssertEqual(package.manifest.id, "de.jan-luca.uhr")
         XCTAssertEqual(package.signature, .trusted)
     }
+
+    func testDynamicChoiceNeedsNoOptions() throws {
+        let files = try TestPlugin.files(code: "1", permissions: []) { manifest in
+            manifest["settings"] = [["key": "device", "type": "choice", "title": "Gerät", "dynamic": true]]
+        }
+        let field = try XCTUnwrap(PluginPackage.load(files: files, appVersion: "1.0").manifest.settings?.first)
+        XCTAssertTrue(field.accepts(.string("light.kitchen")))
+        XCTAssertEqual(field.fallback, .string(""))
+    }
 }

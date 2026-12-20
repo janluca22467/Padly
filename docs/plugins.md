@@ -56,6 +56,8 @@ Weichen installierte Dateien von den bestätigten ab, wird das Plugin nicht gest
 
 Felder: `key`, `type` (`text`, `number`, `choice`, `toggle`, `file`), `title`, `default`, `options` (`value`, `title`), `min`, `max`, `secret`. `secret`, `file` und `host` sind nur in `settings` erlaubt. Ein Textfeld mit `"host": true` nimmt eine vollständige Adresse auf (`http://192.168.1.20:8123`); ihr Server ist dann zusätzlich zu `networkHosts` erlaubt. Es gelten dieselben Regeln wie dort, und ein Vorgabewert ist nicht möglich, damit nur selbst Eingetragenes zählt. Geheimnisse liegen im Schlüsselbund, alles andere in `Application Support/Padly/PluginData`. Einstellungen ändert man am Mac.
 
+Ein Auswahlfeld mit `"dynamic": true` braucht keine `options`: Das Plugin liefert sie mit `padly.setOptions("key", [{ value, title }])` (höchstens 1000). `padly.setState("aktion", { title, parameters: { key: value } })` gilt nur für Tasten mit genau diesen Parametern, ohne `parameters` für alle Tasten der Aktion.
+
 Grenzen des Pakets: 5 MB, entpackt 8 MB, 200 Dateien, keine Verknüpfungen, keine verschlüsselten Einträge.
 
 ### JavaScript-Schnittstelle

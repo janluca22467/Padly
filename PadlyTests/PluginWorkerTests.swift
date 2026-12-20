@@ -94,6 +94,23 @@ final class PluginWorkerTests: XCTestCase {
         }
     }
 
+    func testPluginFillsListsAndKeepsStatePerKey() async throws {
+        let script = """
+        padly.register({ onStart() {
+          padly.setOptions("device", [{ value: "light.a", title: "Küche" }]);
+          padly.setState("run", { title: "alle" });
+          padly.setState("run", { title: "Küche An", parameters: { device: "light.a" } });
+        }, actions: { run() {} } });
+        """
+        let files = try TestPlugin.files(code: script, permissions: [], actions: [["id": "run", "title": "run", "symbol": "play.fill"]])
+        try manager.install(PluginPackage.load(files: files, appVersion: "1.0"))
+        var own = reference("run")
+        own.parameters = ["device": .string("light.a")]
+        try await wait("kein Zustand je Taste") { manager.liveState(for: own)?.title == "Küche An" }
+        XCTAssertEqual(manager.liveState(for: reference("run"))?.title, "alle")
+        XCTAssertEqual(manager.options["de.example.test"]?["device"]?.map(\.title), ["Küche"])
+    }
+
     func testWorkerRunsSandboxed() async throws {
         let process = try await install()
         typealias Check = @convention(c) (Int32, UnsafePointer<CChar>?, Int32) -> Int32

@@ -90,7 +90,7 @@ struct PluginsView: View {
                 }
                 if let fields = plugin.manifest?.settings, !fields.isEmpty {
                     Section("Einstellungen") {
-                        SchemaForm(fields: fields, values: manager.settings(plugin.id)) { key, value in
+                        SchemaForm(fields: fields, values: manager.settings(plugin.id), dynamicOptions: manager.options[plugin.id] ?? [:]) { key, value in
                             do {
                                 try manager.updateSettings(plugin.id, [key: value])
                                 message = nil

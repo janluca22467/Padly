@@ -34,10 +34,13 @@ struct PluginField: Codable, Equatable, Sendable, Identifiable {
     var max: Double?
     var secret: Bool?
     var host: Bool?
+    var dynamic: Bool?
 
     var id: String { key }
     var isSecret: Bool { secret == true }
     var isHost: Bool { host == true }
+    /// Die Auswahl liefert das Plugin zur Laufzeit über `padly.setOptions`.
+    var isDynamic: Bool { dynamic == true }
 
     var fallback: JSONValue {
         if let value = `default`, accepts(value) { return value }
@@ -60,7 +63,9 @@ struct PluginField: Codable, Equatable, Sendable, Identifiable {
         case .toggle:
             value.bool != nil
         case .choice:
-            value.string.map { chosen in options?.contains { $0.value == chosen } ?? false } ?? false
+            value.string.map { chosen in
+                isDynamic ? chosen.count <= 200 : options?.contains { $0.value == chosen } ?? false
+            } ?? false
         }
     }
 }
@@ -154,9 +159,10 @@ enum ManifestValidator {
         try require(Set(fields.map(\.key)).count == fields.count, "Feldschlüssel sind doppelt.")
         for field in fields {
             try require(isValidKey(field.key) && !field.title.isEmpty, "Ein Feld ist unvollständig.")
-            try require(field.type != .choice || !(field.options ?? []).isEmpty, "Ein Auswahlfeld hat keine Optionen.")
+            try require(field.type != .choice || field.isDynamic || !(field.options ?? []).isEmpty, "Ein Auswahlfeld hat keine Optionen.")
             try require(!field.isSecret || (allowsSecrets && field.type == .text), "Geheimnisse sind nur als Text in den Einstellungen erlaubt.")
             try require(allowsSecrets || field.type != .file, "Dateipfade sind nur in den Einstellungen erlaubt.")
+            try require(!field.isDynamic || field.type == .choice, "Nur Auswahlfelder können zur Laufzeit gefüllt werden.")
             try require(!field.isHost || (allowsSecrets && field.type == .text && !field.isSecret), "Adressfelder sind nur als sichtbarer Text in den Einstellungen erlaubt.")
             // Ohne Vorgabe: Nur was der Nutzer selbst einträgt, gibt eine Adresse frei.
             try require(!field.isHost || field.default == nil, "Adressfelder dürfen keinen Vorgabewert haben.")

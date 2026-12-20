@@ -143,6 +143,7 @@ final class PluginWorker: @unchecked Sendable {
         host: Object.freeze(host),
         register: (definition) => { handlers = definition; },
         setState: (action, state) => notify("state.set", Object.assign({ action }, state)),
+        setOptions: (key, options) => notify("options.set", { key, options }),
         log: (message) => notify("log", { message: String(message) }),
         every: (milliseconds, callback) => every(milliseconds, callback),
         cancel: (id) => cancel(id),
