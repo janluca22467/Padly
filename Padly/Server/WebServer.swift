@@ -73,6 +73,10 @@ final class WebServer {
         connections.values.forEach { $0.sendState() }
     }
 
+    func broadcastLive() {
+        connections.values.forEach { $0.sendLive() }
+    }
+
     func disconnect(deviceID: UUID) {
         connections.values.filter { $0.deviceID == deviceID }.forEach { $0.close() }
     }

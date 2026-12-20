@@ -1,0 +1,33 @@
+{
+  "id": "de.jan-luca.uhr",
+  "name": "Uhr",
+  "version": "1.0.0",
+  "minAppVersion": "1.0",
+  "description": "Uhrzeit auf der Taste, ein Kurzzeitwecker und eine Wiedergabetaste.",
+  "author": "Jan-Luca",
+  "origin": "Lokales Beispiel",
+  "main": "plugin.js",
+  "permissions": ["notifications", "media"],
+  "actions": [
+    { "id": "clock", "title": "Uhrzeit", "symbol": "timer", "icon": "assets/uhr.png" },
+    {
+      "id": "timer",
+      "title": "Kurzzeitwecker",
+      "symbol": "play.fill",
+      "permissions": ["notifications"],
+      "parameters": [
+        { "key": "minutes", "type": "number", "title": "Minuten (0 = Vorgabe)", "default": 0, "min": 0, "max": 600 }
+      ]
+    },
+    { "id": "playpause", "title": "Wiedergabe", "symbol": "play.fill", "permissions": ["media"] }
+  ],
+  "settings": [
+    { "key": "label", "type": "text", "title": "Name des Weckers", "default": "Wecker" },
+    { "key": "defaultMinutes", "type": "number", "title": "Vorgabe in Minuten", "default": 5, "min": 1, "max": 600 },
+    { "key": "format", "type": "choice", "title": "Zeitformat", "default": "24", "options": [
+      { "value": "24", "title": "24 Stunden" },
+      { "value": "12", "title": "12 Stunden" }
+    ] },
+    { "key": "seconds", "type": "toggle", "title": "Sekunden anzeigen", "default": false }
+  ]
+}

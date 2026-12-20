@@ -81,6 +81,12 @@ struct SequenceStep: Codable, Equatable, Sendable {
     var delayMilliseconds: Int
 }
 
+struct PluginReference: Codable, Equatable, Sendable {
+    var pluginID: String
+    var actionID: String
+    var parameters: [String: JSONValue]
+}
+
 indirect enum ButtonAction: Equatable, Sendable {
     case none
     case shortcut(Shortcut)
@@ -88,13 +94,22 @@ indirect enum ButtonAction: Equatable, Sendable {
     case system(SystemCommand)
     case script(UUID)
     case sequence([SequenceStep])
+    case plugin(PluginReference)
 
     var needsAccessibility: Bool {
         switch self {
         case .shortcut: true
         case .system(let command): command != .displaySleep
         case .sequence(let steps): steps.contains { $0.action.needsAccessibility }
-        case .none, .launchApp, .script: false
+        case .none, .launchApp, .script, .plugin: false
+        }
+    }
+
+    var pluginReferences: [PluginReference] {
+        switch self {
+        case .plugin(let reference): [reference]
+        case .sequence(let steps): steps.flatMap(\.action.pluginReferences)
+        default: []
         }
     }
 
@@ -109,11 +124,11 @@ indirect enum ButtonAction: Equatable, Sendable {
 
 extension ButtonAction: Codable {
     private enum CodingKeys: String, CodingKey {
-        case type, shortcut, app, command, scriptID, steps
+        case type, shortcut, app, command, scriptID, steps, plugin
     }
 
     private enum Kind: String, Codable {
-        case none, shortcut, launchApp, system, script, sequence
+        case none, shortcut, launchApp, system, script, sequence, plugin
     }
 
     init(from decoder: Decoder) throws {
@@ -125,6 +140,7 @@ extension ButtonAction: Codable {
         case .system: self = .system(try container.decode(SystemCommand.self, forKey: .command))
         case .script: self = .script(try container.decode(UUID.self, forKey: .scriptID))
         case .sequence: self = .sequence(try container.decode([SequenceStep].self, forKey: .steps))
+        case .plugin: self = .plugin(try container.decode(PluginReference.self, forKey: .plugin))
         }
     }
 
@@ -148,6 +164,9 @@ extension ButtonAction: Codable {
         case .sequence(let steps):
             try container.encode(Kind.sequence, forKey: .type)
             try container.encode(steps, forKey: .steps)
+        case .plugin(let reference):
+            try container.encode(Kind.plugin, forKey: .type)
+            try container.encode(reference, forKey: .plugin)
         }
     }
 }

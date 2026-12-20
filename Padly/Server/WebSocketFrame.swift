@@ -14,7 +14,7 @@ struct WebSocketFrame: Equatable, Sendable {
         case complete(WebSocketFrame, consumed: Int)
     }
 
-    static let maximumPayload = 16_384
+    static let maximumPayload = 65_535
 
     static func parse(_ buffer: Data) -> ParseResult {
         let bytes = [UInt8](buffer.prefix(maximumPayload + 14))

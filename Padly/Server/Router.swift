@@ -35,7 +35,7 @@ struct Router {
         }
         if request.path.hasPrefix("/symbols/"), request.path.hasSuffix(".png") {
             let name = String(request.path.dropFirst("/symbols/".count).dropLast(".png".count))
-            if SymbolCatalog.names.contains(name) || service.store.config.pages.contains(where: { $0.buttons.contains { $0.symbol == name } }),
+            if SymbolCatalog.names.contains(name) || service.plugins?.liveSymbols.contains(name) == true || service.store.config.pages.contains(where: { $0.buttons.contains { $0.symbol == name } }),
                let data = symbol(name) {
                 return HTTPResponse(status: 200, headers: ["Content-Type": "image/png", "Cache-Control": "max-age=86400"], body: data)
             }

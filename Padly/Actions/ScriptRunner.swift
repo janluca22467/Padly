@@ -7,12 +7,13 @@ enum ScriptRunner {
             throw ActionFailure(reason: "Die Datei von „\(script.name)“ fehlt.")
         }
         let process = Process()
+        let arguments = Array(script.arguments.reversed().drop(while: \.isEmpty).reversed())
         if manager.isExecutableFile(atPath: script.path) {
             process.executableURL = URL(filePath: script.path)
-            process.arguments = script.arguments
+            process.arguments = arguments
         } else {
             process.executableURL = URL(filePath: "/bin/zsh")
-            process.arguments = [script.path] + script.arguments
+            process.arguments = [script.path] + arguments
         }
         process.currentDirectoryURL = URL(filePath: NSHomeDirectory())
         process.standardInput = FileHandle.nullDevice

@@ -33,6 +33,7 @@
     <nav id="tabs" role="tablist" aria-label="Seiten"></nav>
     <div class="tools">
       <span id="status" role="status"></span>
+      <button id="plugins" type="button" hidden>Plugins</button>
       <button id="edit" type="button" aria-pressed="false">Bearbeiten</button>
     </div>
   </header>
@@ -60,6 +61,19 @@
     </div>
     <div class="row">
       <button type="button" id="cancel">Abbrechen</button>
+      <button type="submit" class="primary">Sichern</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="settings" aria-labelledby="settings-title">
+  <form id="settings-form" method="dialog">
+    <h2 id="settings-title">Plugin-Einstellungen</h2>
+    <label for="plugin-select">Plugin</label>
+    <select id="plugin-select"></select>
+    <div id="fields"></div>
+    <p class="hint">Dateien und Zugangsdaten änderst du am Mac.</p>
+    <div class="row">
+      <button type="button" id="settings-cancel">Schließen</button>
       <button type="submit" class="primary">Sichern</button>
     </div>
   </form>

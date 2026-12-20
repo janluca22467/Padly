@@ -76,6 +76,9 @@ enum ConfigValidator {
         switch action {
         case .none, .system, .script:
             break
+        case .plugin(let reference):
+            try require(ManifestValidator.isValidPluginID(reference.pluginID) && ManifestValidator.isValidKey(reference.actionID), "Eine Plugin-Aktion ist ungültig.")
+            try require(reference.parameters.count <= 30, "Eine Plugin-Aktion hat zu viele Parameter.")
         case .shortcut(let shortcut):
             try require((0...127).contains(shortcut.keyCode), "Ein Tastencode ist ungültig.")
             try require(shortcut.label.count <= 20, "Eine Tastenbeschriftung ist zu lang.")

@@ -76,6 +76,10 @@ function receive(message) {
     setStatus(true);
     if (!drag) render();
     show("deck");
+  } else if (message.type === "live") {
+    applyLive(message.buttons);
+  } else if (message.type === "saved") {
+    element("settings").close();
   } else if (message.type === "result") {
     pending.delete(message.requestID);
     mark(message.buttonID, message.ok ? "done" : "failed");
@@ -92,6 +96,7 @@ function forget(reason) {
   state = null;
   localStorage.removeItem("padly.token");
   if (element("sheet").open) element("sheet").close();
+  if (element("settings").open) element("settings").close();
   element("pair-error").textContent = reason;
   show("pairing");
   if (socket) socket.close();
@@ -141,6 +146,8 @@ function render() {
   edit.textContent = state.editingLocked ? "Gesperrt" : editing ? "Fertig" : "Bearbeiten";
   edit.setAttribute("aria-pressed", String(editing));
 
+  element("plugins").hidden = !editing || state.plugins.length === 0;
+
   element("tabs").replaceChildren(...state.pages.map((entry) => {
     const tab = document.createElement("button");
     tab.type = "button";
@@ -186,7 +193,7 @@ function keyElement(button, slot) {
   key.className = button.hint ? "key blocked" : "key";
   key.dataset.id = button.id;
   key.dataset.slot = slot;
-  key.style.setProperty("--color", state.colors[button.color]);
+  key.style.setProperty("--color", colorHex(button.color));
   key.setAttribute("aria-label", button.hint ? `${button.title}. ${button.hint}` : button.title || "Taste ohne Titel");
 
   if (button.image) {
@@ -197,7 +204,7 @@ function keyElement(button, slot) {
   } else {
     const icon = document.createElement("span");
     icon.className = "icon";
-    icon.style.setProperty("--mask", `url("/symbols/${encodeURIComponent(button.symbol)}.png")`);
+    icon.style.setProperty("--mask", mask(button.symbol));
     key.append(icon);
   }
   const label = document.createElement("span");
@@ -217,6 +224,82 @@ function keyElement(button, slot) {
   }
   return key;
 }
+
+function colorHex(id) {
+  return state.colors.find((color) => color.id === id)?.hex;
+}
+
+function mask(symbol) {
+  return `url("/symbols/${encodeURIComponent(symbol)}.png")`;
+}
+
+function applyLive(buttons) {
+  if (!state) return;
+  const known = new Map(Object.entries(buttons).map(([id, value]) => [id.toLowerCase(), value]));
+  for (const page of state.pages) {
+    for (const button of page.buttons) {
+      const next = known.get(button.id.toLowerCase());
+      if (!next) continue;
+      button.title = next.title;
+      button.symbol = next.symbol;
+      const key = element("grid").querySelector(`[data-id="${CSS.escape(button.id)}"]`);
+      if (!key) continue;
+      key.querySelector(".label").textContent = next.title;
+      key.querySelector(".icon")?.style.setProperty("--mask", mask(next.symbol));
+      key.setAttribute("aria-label", button.hint ? `${next.title}. ${button.hint}` : next.title);
+    }
+  }
+}
+
+function renderFields() {
+  const plugin = state.plugins.find((entry) => entry.id === element("plugin-select").value);
+  if (!plugin) return;
+  element("fields").replaceChildren(...plugin.fields.flatMap((field) => {
+    const label = document.createElement("label");
+    label.textContent = field.title;
+    const value = plugin.values[field.key];
+    const input = document.createElement(field.type === "choice" ? "select" : "input");
+    input.id = `field-${field.key}`;
+    input.dataset.key = field.key;
+    input.dataset.type = field.type;
+    if (field.type === "toggle") {
+      input.type = "checkbox";
+      input.checked = value === true;
+      label.className = "toggle";
+      label.append(input);
+      return [label];
+    }
+    if (field.type === "choice") {
+      input.replaceChildren(...field.options.map((option) => new Option(option.title, option.value)));
+    } else if (field.type === "number") {
+      input.type = "number";
+      input.step = "any";
+      if (field.min !== undefined) input.min = field.min;
+      if (field.max !== undefined) input.max = field.max;
+    }
+    input.value = value;
+    label.htmlFor = input.id;
+    return [label, input];
+  }));
+}
+
+element("plugins").onclick = () => {
+  element("plugin-select").replaceChildren(...state.plugins.map((plugin) => new Option(plugin.name, plugin.id)));
+  renderFields();
+  element("settings").showModal();
+};
+element("plugin-select").onchange = renderFields;
+element("settings-cancel").onclick = () => element("settings").close();
+element("settings-form").onsubmit = (event) => {
+  event.preventDefault();
+  const values = {};
+  for (const input of element("fields").querySelectorAll("[data-key]")) {
+    if (input.dataset.type === "toggle") values[input.dataset.key] = input.checked;
+    else if (input.dataset.type === "number") values[input.dataset.key] = Number(input.value);
+    else values[input.dataset.key] = input.value;
+  }
+  send({ type: "edit", op: "pluginSettings", pluginID: element("plugin-select").value, values });
+};
 
 function slotElement(page, slot) {
   if (!editing) {
@@ -292,15 +375,15 @@ function openSheet(button) {
 }
 
 function renderSwatches() {
-  element("swatches").replaceChildren(...Object.entries(state.colors).map(([name, hex]) => {
+  element("swatches").replaceChildren(...state.colors.map(({ id, title, hex }) => {
     const swatch = document.createElement("button");
     swatch.type = "button";
     swatch.role = "radio";
     swatch.style.setProperty("--color", hex);
-    swatch.setAttribute("aria-checked", String(name === selectedColor));
-    swatch.setAttribute("aria-label", name);
+    swatch.setAttribute("aria-checked", String(id === selectedColor));
+    swatch.setAttribute("aria-label", title);
     swatch.onclick = () => {
-      selectedColor = name;
+      selectedColor = id;
       renderSwatches();
     };
     return swatch;

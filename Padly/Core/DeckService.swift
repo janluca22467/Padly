@@ -18,17 +18,19 @@ final class DeckService {
     let gate: PairingGate
     private let performer: ActionPerforming
     private let isEditingLocked: () -> Bool
+    let plugins: PluginManager?
     private var running: Set<UUID> = []
 
     static let accessibilityHint = "Am Mac fehlt die Berechtigung „Bedienungshilfen“ für Padly."
     static let scriptHint = "Das Skript wurde am Mac entfernt."
     static let emptyHint = "Dieser Taste ist am Mac noch keine Aktion zugewiesen."
 
-    init(store: ConfigStore, registry: TokenRegistry, gate: PairingGate, performer: ActionPerforming, isEditingLocked: @escaping () -> Bool) {
+    init(store: ConfigStore, registry: TokenRegistry, gate: PairingGate, performer: ActionPerforming, plugins: PluginManager? = nil, isEditingLocked: @escaping () -> Bool) {
         self.store = store
         self.registry = registry
         self.gate = gate
         self.performer = performer
+        self.plugins = plugins
         self.isEditingLocked = isEditingLocked
     }
 
@@ -37,25 +39,54 @@ final class DeckService {
         let known = Set(store.config.scripts.map(\.id))
         if !action.referencedScripts.allSatisfy(known.contains) { return Self.scriptHint }
         if action.needsAccessibility && !performer.hasAccessibility { return Self.accessibilityHint }
+        for reference in action.pluginReferences {
+            if let reason = plugins == nil ? "Plugins sind hier nicht verfügbar." : plugins?.blockReason(for: reference) { return reason }
+        }
         return nil
     }
 
     func state(for device: PairedDevice) -> StateMessage {
         let pages = store.config.pages.map { page in
             PageState(id: page.id, name: page.name, columns: page.columns, rows: page.rows, buttons: page.buttons.map { button in
-                ButtonState(
+                let live = live(for: button)
+                return ButtonState(
                     id: button.id,
                     slot: button.slot,
-                    title: button.title,
-                    symbol: button.symbol,
+                    title: live.title,
+                    symbol: live.symbol,
                     image: button.imageData.map { "data:image/png;base64," + $0.base64EncodedString() },
                     color: button.color.rawValue,
                     hint: hint(for: button.action)
                 )
             })
         }
-        let colors = Dictionary(uniqueKeysWithValues: ButtonColor.allCases.map { ($0.rawValue, String(format: "#%06x", $0.hex)) })
-        return StateMessage(deviceName: device.name, editingLocked: isEditingLocked(), symbols: SymbolCatalog.names, colors: colors, pages: pages)
+        let colors = ButtonColor.allCases.map { ColorState(id: $0.rawValue, title: $0.title, hex: String(format: "#%06x", $0.hex)) }
+        return StateMessage(deviceName: device.name, editingLocked: isEditingLocked(), symbols: SymbolCatalog.names, colors: colors, pages: pages, plugins: pluginSettings())
+    }
+
+    func liveMessage() -> LiveMessage {
+        let buttons = store.config.pages.flatMap(\.buttons).filter { !$0.action.pluginReferences.isEmpty }
+        return LiveMessage(buttons: Dictionary(uniqueKeysWithValues: buttons.map { ($0.id.uuidString, live(for: $0)) }))
+    }
+
+    private func live(for button: DeckButton) -> LiveButton {
+        var result = LiveButton(title: button.title, symbol: button.symbol)
+        if case .plugin(let reference) = button.action, let state = plugins?.liveState(for: reference) {
+            result.title = state.title ?? result.title
+            result.symbol = state.symbol ?? result.symbol
+        }
+        return result
+    }
+
+    private func pluginSettings() -> [PluginSettingsState] {
+        guard let plugins, !isEditingLocked() else { return [] }
+        return plugins.plugins.compactMap { plugin in
+            guard let manifest = plugin.manifest, plugin.record.enabled else { return nil }
+            let fields = (manifest.settings ?? []).filter(\.editableInBrowser)
+            guard !fields.isEmpty else { return nil }
+            let values = plugins.settings(manifest.id).filter { entry in fields.contains { $0.key == entry.key } }
+            return PluginSettingsState(id: manifest.id, name: manifest.name, fields: fields, values: values)
+        }
     }
 
     func press(buttonID: UUID, requestID: String) async -> ResultMessage {
@@ -77,6 +108,11 @@ final class DeckService {
 
     func edit(_ command: EditCommand) throws {
         guard !isEditingLocked() else { throw ActionFailure(reason: "Bearbeiten ist am Mac gesperrt.") }
+        if case let .pluginSettings(pluginID, values) = command {
+            guard let plugins else { throw PluginError("Plugins sind hier nicht verfügbar.") }
+            try plugins.updateSettings(pluginID, values, fromBrowser: true)
+            return
+        }
         try store.apply { config in
             switch command {
             case let .update(id, title, symbol, color):
@@ -93,6 +129,8 @@ final class DeckService {
                 try config.duplicateButton(id)
             case let .delete(id):
                 try config.deleteButton(id)
+            case .pluginSettings:
+                break
             }
         }
     }

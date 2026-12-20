@@ -148,6 +148,7 @@ final class ClientConnection {
         case .edit(let command):
             do {
                 try service.edit(command)
+                if case .pluginSettings = command { send(SimpleMessage(type: "saved")) }
             } catch {
                 send(SimpleMessage(type: "notice", message: error.localizedDescription))
                 sendState()
@@ -163,6 +164,11 @@ final class ClientConnection {
     func sendState() {
         guard let deviceID, let device = server.service.registry.devices.first(where: { $0.id == deviceID }) else { return }
         send(server.service.state(for: device))
+    }
+
+    func sendLive() {
+        guard let deviceID, server.service.registry.isValid(deviceID) else { return }
+        send(server.service.liveMessage())
     }
 
     private func send(_ message: some Encodable) {

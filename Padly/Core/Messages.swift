@@ -6,6 +6,7 @@ enum EditCommand: Equatable, Sendable {
     case move(buttonID: UUID, slot: Int)
     case duplicate(buttonID: UUID)
     case delete(buttonID: UUID)
+    case pluginSettings(pluginID: String, values: [String: JSONValue])
 }
 
 enum ClientMessage: Equatable, Sendable {
@@ -25,6 +26,8 @@ enum ClientMessage: Equatable, Sendable {
         var title: String?
         var symbol: String?
         var color: ButtonColor?
+        var pluginID: String?
+        var values: [String: JSONValue]?
     }
 
     struct Malformed: Error {}
@@ -61,6 +64,9 @@ enum ClientMessage: Equatable, Sendable {
             return .duplicate(buttonID: id)
         case ("delete", let id?, _, _):
             return .delete(buttonID: id)
+        case ("pluginSettings", _, _, _):
+            guard let plugin = raw.pluginID, let values = raw.values, values.count <= 30 else { throw Malformed() }
+            return .pluginSettings(pluginID: plugin, values: values)
         default:
             throw Malformed()
         }
@@ -90,8 +96,32 @@ struct StateMessage: Encodable, Equatable, Sendable {
     var deviceName: String
     var editingLocked: Bool
     var symbols: [String]
-    var colors: [String: String]
+    var colors: [ColorState]
     var pages: [PageState]
+    var plugins: [PluginSettingsState]
+}
+
+struct ColorState: Encodable, Equatable, Sendable {
+    var id: String
+    var title: String
+    var hex: String
+}
+
+struct PluginSettingsState: Encodable, Equatable, Sendable {
+    var id: String
+    var name: String
+    var fields: [PluginField]
+    var values: [String: JSONValue]
+}
+
+struct LiveMessage: Encodable, Equatable, Sendable {
+    var type = "live"
+    var buttons: [String: LiveButton]
+}
+
+struct LiveButton: Encodable, Equatable, Sendable {
+    var title: String
+    var symbol: String
 }
 
 struct ResultMessage: Encodable, Equatable, Sendable {

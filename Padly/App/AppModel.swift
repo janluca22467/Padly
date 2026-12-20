@@ -10,11 +10,14 @@ final class AppModel {
     let store: ConfigStore
     let registry: TokenRegistry
     let gate = PairingGate()
+    let plugins: PluginManager
     private(set) var serverStatus = WebServer.Status.stopped
     private(set) var connectedDevices: Set<UUID> = []
     private(set) var addresses: [String] = []
     private(set) var hasAccessibility = AXIsProcessTrusted()
     var notice: String?
+    var pendingPluginURL: URL?
+    var selectedTab = "keys"
 
     var editingLocked: Bool {
         didSet {
@@ -40,6 +43,13 @@ final class AppModel {
         let directory = testing ? URL.temporaryDirectory.appending(path: "PadlyHost-\(UUID().uuidString)") : ConfigStore.defaultDirectory
         store = ConfigStore(directory: directory)
         registry = TokenRegistry(storage: testing ? MemoryStorage() : KeychainStorage())
+        plugins = PluginManager(
+            directory: directory,
+            executable: Bundle.main.executableURL!,
+            appVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0",
+            system: MacSystemAccess(),
+            secrets: { id in testing ? MemoryStorage() as SecretStorage : KeychainStorage(account: "plugin.\(id)") }
+        )
         editingLocked = defaults.bool(forKey: "editingLocked")
         let saved = defaults.integer(forKey: "port")
         port = (1024...65535).contains(saved) ? saved : Self.defaultPort
@@ -52,7 +62,7 @@ final class AppModel {
     }
 
     func start() {
-        let service = DeckService(store: store, registry: registry, gate: gate, performer: ActionRunner()) { [weak self] in
+        let service = DeckService(store: store, registry: registry, gate: gate, performer: ActionRunner(plugins: plugins), plugins: plugins) { [weak self] in
             self?.editingLocked ?? true
         }
         let router = Router(service: service, asset: Assets.data, symbol: SymbolRenderer.png)
@@ -65,6 +75,10 @@ final class AppModel {
             self?.connectedDevices = devices
         }
         store.onChange = { [weak server] in server?.broadcastState() }
+        plugins.onStructureChange = { [weak server] in server?.broadcastState() }
+        plugins.onStateChange = { [weak server] in server?.broadcastLive() }
+        signal(SIGPIPE, SIG_IGN)
+        plugins.startAll()
         self.server = server
         server.start(port: UInt16(port))
         monitor = Task { [weak self] in

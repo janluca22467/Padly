@@ -3,6 +3,8 @@ import ApplicationServices
 
 @MainActor
 struct ActionRunner: ActionPerforming {
+    var plugins: PluginManager?
+
     var hasAccessibility: Bool { AXIsProcessTrusted() }
 
     func perform(_ action: ButtonAction, scripts: [Script]) async throws {
@@ -19,6 +21,9 @@ struct ActionRunner: ActionPerforming {
         case .script(let id):
             guard let script = scripts.first(where: { $0.id == id }) else { throw ActionFailure(reason: DeckService.scriptHint) }
             try await ScriptRunner.run(script)
+        case .plugin(let reference):
+            guard let plugins else { throw ActionFailure(reason: "Plugins sind hier nicht verfügbar.") }
+            try await plugins.invoke(reference)
         case .sequence(let steps):
             for step in steps {
                 try await Task.sleep(for: .milliseconds(step.delayMilliseconds))

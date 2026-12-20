@@ -2,7 +2,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 enum ActionKind: String, CaseIterable, Identifiable {
-    case none, shortcut, launchApp, system, script, sequence
+    case none, shortcut, launchApp, system, script, sequence, plugin
 
     var id: String { rawValue }
 
@@ -14,6 +14,7 @@ enum ActionKind: String, CaseIterable, Identifiable {
         case .system: "Systemaktion"
         case .script: "Skript"
         case .sequence: "Mehrfachaktion"
+        case .plugin: "Plugin"
         }
     }
 
@@ -25,6 +26,7 @@ enum ActionKind: String, CaseIterable, Identifiable {
         case .system: self = .system
         case .script: self = .script
         case .sequence: self = .sequence
+        case .plugin: self = .plugin
         }
     }
 }
@@ -81,6 +83,8 @@ struct ActionEditorView: View {
                     ForEach(scripts) { Text($0.name).tag(UUID?.some($0.id)) }
                 }
             }
+        case .plugin:
+            PluginActionPicker(model: model, action: $action, onCommit: { pendingKind = nil })
         case .sequence:
             SequenceEditorView(model: model, steps: Binding(get: { currentSteps }, set: { commit(.sequence($0)) }))
         }

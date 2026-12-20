@@ -88,9 +88,13 @@ struct LayoutEditorView: View {
             }
             GeometryReader { proxy in
                 let side = max(44, min((proxy.size.width - CGFloat(page.columns - 1) * 8) / CGFloat(page.columns), (proxy.size.height - CGFloat(page.rows - 1) * 8) / CGFloat(page.rows)))
-                LazyVGrid(columns: Array(repeating: GridItem(.fixed(side), spacing: 8), count: page.columns), spacing: 8) {
-                    ForEach(0..<page.capacity, id: \.self) { slot in
-                        cell(slot).frame(width: side, height: side)
+                VStack(spacing: 8) {
+                    ForEach(0..<page.rows, id: \.self) { row in
+                        HStack(spacing: 8) {
+                            ForEach(0..<page.columns, id: \.self) { column in
+                                cell(row * page.columns + column).frame(width: side, height: side)
+                            }
+                        }
                     }
                 }
                 .frame(maxWidth: .infinity)

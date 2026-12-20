@@ -264,3 +264,11 @@ fieldset { border: 0; }
   header { flex-wrap: nowrap; padding: 2px 12px; }
   #board { padding: 8px; }
 }
+
+#fields { display: flex; flex-direction: column; gap: 4px; }
+
+#fields input[type="checkbox"] { width: 28px; min-height: 28px; accent-color: var(--accent); }
+
+#fields label.toggle { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+
+.hint { color: var(--muted); font-size: .875rem; }
