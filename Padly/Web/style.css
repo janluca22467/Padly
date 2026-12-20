@@ -175,10 +175,6 @@ input {
 
 .mark { font-size: .75rem; line-height: 1; font-weight: 700; }
 
-.busy .face { border-style: dashed; border-color: var(--text); }
-
-.done .face { border-color: var(--text); }
-
 .failed .face { border-color: var(--danger); }
 
 .blocked .face { border-style: dotted; border-color: var(--text); }

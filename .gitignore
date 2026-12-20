@@ -5,3 +5,4 @@ xcuserdata/
 *.xcuserstate
 .env*
 plugin-library/
+plugin-builder/

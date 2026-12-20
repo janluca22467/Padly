@@ -87,9 +87,10 @@ function forget(reason) {
 }
 
 function mark(buttonID, kind) {
-  feedback.set(buttonID, kind);
+  if (kind === "done") feedback.delete(buttonID);
+  else feedback.set(buttonID, kind);
   decorate(buttonID);
-  if (kind !== "busy") {
+  if (kind === "failed") {
     setTimeout(() => {
       if (feedback.get(buttonID) === kind) {
         feedback.delete(buttonID);
@@ -107,10 +108,9 @@ function decorate(buttonID) {
   const key = keyFor(buttonID);
   if (!key) return;
   const kind = feedback.get(buttonID);
-  for (const name of ["busy", "done", "failed"]) key.classList.toggle(name, kind === name);
-  const symbols = { busy: "…", done: "✓ Erledigt", failed: "✕ Fehler" };
+  key.classList.toggle("failed", kind === "failed");
   const note = key.querySelector(".mark");
-  note.textContent = symbols[kind] || (key.classList.contains("blocked") ? "! Gesperrt" : "");
+  note.textContent = kind === "failed" ? "✕ Fehler" : key.classList.contains("blocked") ? "! Gesperrt" : "";
   note.hidden = note.textContent === "";
 }
 
