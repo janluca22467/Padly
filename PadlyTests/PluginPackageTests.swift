@@ -84,6 +84,15 @@ final class PluginPackageTests: XCTestCase {
         XCTAssertThrowsError(try PluginLibrary.verify(data, entry: entry, appVersion: "1.0", trustedKeys: trusted))
     }
 
+    func testNetworkHostsAllowHomeNetworkOnlyForAddresses() {
+        for host in ["api.example.com", "drucker.local", "192.168.1.50", "10.0.0.2", "172.16.4.1"] {
+            XCTAssertTrue(ManifestValidator.isValidHost(host), host)
+        }
+        for host in ["127.0.0.1", "8.8.8.8", "169.254.1.1", "localhost", "drucker", ".local", "example.com.", "999.1.1.1"] {
+            XCTAssertFalse(ManifestValidator.isValidHost(host), host)
+        }
+    }
+
     func testShippedExampleIsValid() throws {
         let url = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appending(path: "Examples/Uhr.padplug")
         let package = try PluginPackage.open(url, appVersion: "1.0")

@@ -9,7 +9,7 @@ enum PluginPermission: String, Codable, CaseIterable, Sendable {
         case .media: "Lautstärke und Medienwiedergabe steuern"
         case .apps: "Apps öffnen"
         case .shell: "Von dir ausgewählte Skriptdateien ausführen"
-        case .network: "Verbindungen ins Internet zu den genannten Servern, auch unverschlüsselt (HTTP)"
+        case .network: "Verbindungen zu den genannten Servern und Geräten, auch im Heimnetz und unverschlüsselt (HTTP)"
         case .notifications: "Mitteilungen anzeigen"
         }
     }
@@ -166,7 +166,10 @@ enum ManifestValidator {
     }
 
     static func isValidHost(_ host: String) -> Bool {
-        host.contains(".") && host.count <= 253 && !host.hasSuffix(".local") && !host.hasSuffix(".")
+        if let bytes = NetworkPolicy.ipv4Bytes(host) {
+            return bytes[0] != 127 && NetworkPolicy.isAllowed(address: bytes)
+        }
+        return host.contains(".") && host.count <= 253 && !host.hasPrefix(".") && !host.hasSuffix(".")
             && host.allSatisfy { $0.isASCII && ($0.isLowercase || $0.isNumber || $0 == "." || $0 == "-") }
             && host.contains { $0.isLetter }
     }

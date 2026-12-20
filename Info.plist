@@ -7,6 +7,8 @@
 		<key>NSAllowsArbitraryLoads</key>
 		<true/>
 	</dict>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Geräte im Netz verbinden sich mit Padly, und Plugins können Geräte im Heimnetz ansprechen.</string>
 	<key>PadlyPluginCheck</key>
 	<true/>
 	<key>CFBundleDocumentTypes</key>
