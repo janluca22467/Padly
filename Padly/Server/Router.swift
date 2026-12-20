@@ -63,6 +63,8 @@ struct Router {
             }
         case .wrongCode(let left):
             return .json(401, PairReply(message: left == 1 ? "Falscher Code. Noch 1 Versuch." : "Falscher Code. Noch \(left) Versuche."))
+        case .closed:
+            return .json(403, PairReply(message: "Die Kopplung ist am Mac nicht geöffnet. Klicke in Padly in der Menüleiste auf „Gerät koppeln“."))
         case .locked(let seconds):
             return .json(429, PairReply(message: "Zu viele Fehlversuche. Neuer Versuch in \(seconds) Sekunden."))
         }

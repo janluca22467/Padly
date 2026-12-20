@@ -68,6 +68,7 @@ struct KeychainStorage: SecretStorage {
 @Observable
 final class TokenRegistry {
     static let maximumDevices = 20
+    static let unusedLimit: TimeInterval = 90 * 24 * 3600
 
     private(set) var devices: [PairedDevice] = []
     private(set) var lastError: String?
@@ -108,6 +109,10 @@ final class TokenRegistry {
         guard !token.isEmpty, token.utf8.count <= 128 else { return nil }
         let hash = Self.hash(token)
         guard let index = devices.firstIndex(where: { $0.tokenHash == hash }) else { return nil }
+        if Date().timeIntervalSince(devices[index].lastSeen) > Self.unusedLimit {
+            revoke(devices[index].id)
+            return nil
+        }
         if Date().timeIntervalSince(devices[index].lastSeen) > 60 {
             var next = devices
             next[index].lastSeen = Date()

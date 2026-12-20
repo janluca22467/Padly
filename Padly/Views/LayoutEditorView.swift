@@ -6,6 +6,7 @@ struct LayoutEditorView: View {
     @State private var buttonID: UUID?
     @State private var buttonToDelete: DeckButton?
     @State private var pageToDelete: DeckPage?
+    @State private var hovered: Int?
 
     private var pages: [DeckPage] { model.store.config.pages }
     private var page: DeckPage { pages.first { $0.id == pageID } ?? pages[0] }
@@ -99,17 +100,22 @@ struct LayoutEditorView: View {
                 Text(notice).foregroundStyle(Color.warning)
             }
             GeometryReader { proxy in
-                let side = max(44, min((proxy.size.width - CGFloat(page.columns - 1) * 8) / CGFloat(page.columns), (proxy.size.height - CGFloat(page.rows - 1) * 8) / CGFloat(page.rows)))
-                VStack(spacing: 8) {
+                let gap: CGFloat = 10
+                let pad: CGFloat = 16
+                let side = max(44, min(150, min((proxy.size.width - pad * 2 - CGFloat(page.columns - 1) * gap) / CGFloat(page.columns), (proxy.size.height - pad * 2 - CGFloat(page.rows - 1) * gap) / CGFloat(page.rows))))
+                VStack(spacing: gap) {
                     ForEach(0..<page.rows, id: \.self) { row in
-                        HStack(spacing: 8) {
+                        HStack(spacing: gap) {
                             ForEach(0..<page.columns, id: \.self) { column in
                                 cell(row * page.columns + column).frame(width: side, height: side)
                             }
                         }
                     }
                 }
-                .frame(maxWidth: .infinity)
+                .padding(pad)
+                .background(Color.chassis, in: RoundedRectangle(cornerRadius: side * 0.3 + pad * 0.5, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: side * 0.3 + pad * 0.5, style: .continuous).strokeBorder(.white.opacity(0.06)))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .padding(12)
@@ -124,11 +130,9 @@ struct LayoutEditorView: View {
     private func cell(_ slot: Int) -> some View {
         Group {
             if let button = page.button(at: slot) {
-                Button { buttonID = button.id } label: { KeyFace(button: button) }
+                Button { buttonID = button.id } label: { KeyFace(button: button, selected: buttonID == button.id).contentShape(Rectangle()) }
                     .buttonStyle(.plain)
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 6).stroke(Color.accentMark, lineWidth: buttonID == button.id ? 3 : 0)
-                    }
+                    .help(button.title)
                     .draggable(button.id.uuidString)
                     .contextMenu {
                         Button("Duplizieren") { duplicate(button) }
@@ -140,11 +144,9 @@ struct LayoutEditorView: View {
                     model.edit { try $0.addButton(pageID: id, slot: slot) }
                     buttonID = page.button(at: slot)?.id
                 } label: {
-                    Image(systemName: "plus")
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .contentShape(Rectangle())
-                        .background(RoundedRectangle(cornerRadius: 6).stroke(.tertiary, style: StrokeStyle(lineWidth: 1, dash: [4])))
+                    BlankKey(hovering: hovered == slot).contentShape(Rectangle())
                 }
+                .onHover { hovered = $0 ? slot : (hovered == slot ? nil : hovered) }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Taste auf Platz \(slot + 1) anlegen")
             }

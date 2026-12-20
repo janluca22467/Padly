@@ -41,9 +41,22 @@ final class PluginPackageTests: XCTestCase {
         XCTAssertThrowsError(try load(files))
     }
 
-    func testArchiveRejectsTraversalAndGarbage() {
+    func testArchiveRejectsTraversalAndGarbage() throws {
         XCTAssertThrowsError(try ZipArchive.read(TestPlugin.zip(["../evil": Data("x".utf8)])))
         XCTAssertThrowsError(try ZipArchive.read(TestPlugin.zip(["/etc/evil": Data("x".utf8)])))
+        for declared in [0, 5] {
+            var empty = TestPlugin.zip(["a.js": Data()])
+            let central = try XCTUnwrap(empty.firstRange(of: Data([0x50, 0x4b, 0x01, 0x02]))).lowerBound
+            for (method, size) in [(8, 22), (central + 10, central + 24)] {
+                empty[empty.startIndex + method] = 8
+                empty[empty.startIndex + size] = UInt8(declared)
+            }
+            if declared == 0 {
+                XCTAssertEqual(try ZipArchive.read(empty)["a.js"], Data())
+            } else {
+                XCTAssertThrowsError(try ZipArchive.read(empty))
+            }
+        }
         XCTAssertThrowsError(try ZipArchive.read(Data(repeating: 7, count: 100)))
         var broken = TestPlugin.zip(["a": Data("x".utf8)])
         broken.removeFirst(10)

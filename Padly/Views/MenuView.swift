@@ -19,14 +19,32 @@ struct MenuView: View {
                 }
             }
             Divider()
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Kopplungscode").font(.caption).foregroundStyle(.secondary)
-                HStack {
-                    Text(spaced(model.gate.code))
-                        .font(.system(size: 30, weight: .semibold).monospacedDigit())
-                        .textSelection(.enabled)
-                    Spacer()
-                    Button("Neu") { model.gate.rotate() }
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                if model.gate.isOpen(at: context.date) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack {
+                            Text("Kopplungscode").font(.caption).foregroundStyle(.secondary)
+                            Spacer()
+                            Text("noch \(Int(model.gate.openUntil.timeIntervalSince(context.date).rounded(.up))) s")
+                                .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                        }
+                        HStack {
+                            Text(spaced(model.gate.code))
+                                .font(.system(size: 30, weight: .semibold).monospacedDigit())
+                                .textSelection(.enabled)
+                            Spacer()
+                            Button("Schließen") { model.gate.close() }
+                        }
+                    }
+                } else {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Kopplung geschlossen").font(.callout.weight(.medium))
+                            Text("Öffne sie nur, wenn du ein Gerät hinzufügst.").font(.caption).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Button("Gerät koppeln") { model.gate.open() }
+                    }
                 }
             }
             if !model.hasAccessibility {

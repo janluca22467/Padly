@@ -71,9 +71,14 @@ enum ZipArchive {
     private static var damaged: PluginError { PluginError("Die Datei ist kein gültiges Plugin-Paket.") }
 
     private static func inflate(_ data: Data, size: Int) throws -> Data {
+        guard !data.isEmpty, size > 0 else {
+            guard size == 0 else { throw damaged }
+            return Data()
+        }
         var output = [UInt8](repeating: 0, count: size + 1)
-        let written = data.withUnsafeBytes { source in
-            compression_decode_buffer(&output, output.count, source.bindMemory(to: UInt8.self).baseAddress!, data.count, nil, COMPRESSION_ZLIB)
+        let written = data.withUnsafeBytes { source -> Int in
+            guard let base = source.bindMemory(to: UInt8.self).baseAddress else { return -1 }
+            return compression_decode_buffer(&output, output.count, base, data.count, nil, COMPRESSION_ZLIB)
         }
         guard written == size else { throw damaged }
         return Data(output.prefix(size))

@@ -12,6 +12,8 @@ final class WebServer {
 
     static let maximumConnections = 64
 
+    static let connectionsPerAddress = 8
+
     let service: DeckService
     let router: Router
     var onStatusChange: (Status) -> Void = { _ in }
@@ -91,7 +93,8 @@ final class WebServer {
     }
 
     private func accept(_ connection: NWConnection) {
-        guard let address = Self.allowedAddress(connection.endpoint), connections.count < Self.maximumConnections else {
+        guard let address = Self.allowedAddress(connection.endpoint), connections.count < Self.maximumConnections,
+              connections.values.filter({ $0.address == address }).count < Self.connectionsPerAddress else {
             connection.cancel()
             return
         }

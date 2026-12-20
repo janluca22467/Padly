@@ -103,7 +103,8 @@ final class ClientConnection {
             write(HTTPResponse.webSocketAccept(key: key))
             return
         }
-        finish(server.router.respond(to: request, client: address).serialized(host: request.headers["host"]))
+        let host = request.headers["host"].flatMap { NetworkPolicy.isAllowed(hostHeader: $0) ? $0 : nil }
+        finish(server.router.respond(to: request, client: address).serialized(host: host))
     }
 
     private func handle(_ frame: WebSocketFrame) {

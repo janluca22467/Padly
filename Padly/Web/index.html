@@ -7,7 +7,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Padly">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0c0d" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#d6d8d9" media="(prefers-color-scheme: light)">
+<meta name="referrer" content="no-referrer">
 <title>Padly</title>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/app-icon.png">
@@ -16,29 +19,36 @@
 </head>
 <body>
 <main id="loading" class="center" aria-live="polite">
-  <p>Verbinde mit dem Mac …</p>
+  <div class="spinner" aria-hidden="true"></div>
+  <p id="loading-text">Verbinde mit dem Mac …</p>
 </main>
 
 <main id="pairing" class="center" hidden>
   <form id="pair-form" novalidate>
-    <h1>Gerät koppeln</h1>
-    <p>Den sechsstelligen Code findest du am Mac im Padly-Fenster in der Menüleiste.</p>
-    <label for="code">Code</label>
-    <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required>
+    <img class="logo" src="/app-icon.png" alt="" width="72" height="72">
+    <h1>Mit dem Mac koppeln</h1>
+    <p class="lead">Den Code zeigt Padly in der Menüleiste deines Macs.</p>
+    <label for="code" class="visually-hidden">Kopplungscode</label>
+    <input id="code" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" maxlength="6" placeholder="000000" required>
     <label for="device">Name dieses Geräts</label>
-    <input id="device" maxlength="40" autocomplete="off">
+    <input id="device" maxlength="40" autocomplete="off" spellcheck="false">
     <p id="pair-error" class="error" role="alert"></p>
     <button id="pair-button" class="primary" type="submit">Koppeln</button>
   </form>
 </main>
 
 <div id="deck" hidden>
-  <nav id="tabs" role="tablist" aria-label="Seiten"></nav>
+  <header id="bar">
+    <nav id="tabs" role="tablist" aria-label="Seiten"></nav>
+    <span id="link" role="status" aria-label="Verbunden"></span>
+  </header>
   <section id="board" aria-label="Tasten">
-    <div id="grid"></div>
-    <p id="empty" hidden>Diese Seite ist leer. Lege Tasten am Mac an.</p>
+    <div id="chassis">
+      <div id="grid"></div>
+      <p id="empty" hidden>Diese Seite ist leer. Lege Tasten am Mac an.</p>
+    </div>
   </section>
-  <p id="offline" role="status" hidden>Keine Verbindung zum Mac</p>
+  <nav id="dots" aria-hidden="true"></nav>
   <p id="toast" role="alert" hidden></p>
 </div>
 </body>

@@ -64,8 +64,9 @@ struct PluginHost {
             let (status, body) = try await system.fetch(try request(params, allowedHosts: allowedHosts), allowedHosts: allowedHosts)
             return .object(["status": .number(Double(status)), "body": .string(body)])
         case .notifications:
-            let title = String((params["title"].string ?? manifest.name).prefix(100))
-            try await system.notify(title: title, body: String((params["body"].string ?? "").prefix(300)))
+            let heading = params["title"].string.map { String($0.prefix(100)) }
+            let text = [heading, params["body"].string.map { String($0.prefix(300)) }].compactMap { $0 }.joined(separator: "\n")
+            try await system.notify(title: manifest.name, body: text)
         }
         return .bool(true)
     }
@@ -101,7 +102,8 @@ private final class RedirectGuard: NSObject, URLSessionTaskDelegate {
 
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest, completionHandler: @escaping @Sendable (URLRequest?) -> Void) {
         let downgraded = task.originalRequest?.url?.scheme == "https" && request.url?.scheme != "https"
-        let allowed = !downgraded && request.url.map(PluginHost.isWeb) == true && allowedHosts.contains(request.url?.host()?.lowercased() ?? "")
+        let host = request.url?.host()?.lowercased() ?? ""
+        let allowed = !downgraded && request.url.map(PluginHost.isWeb) == true && allowedHosts.contains(host) && (try? NetworkPolicy.checkTarget(host)) != nil
         completionHandler(allowed ? request : nil)
     }
 }
@@ -129,6 +131,10 @@ struct MacSystemAccess: PluginSystemAccess {
         configuration.httpCookieStorage = nil
         let session = URLSession(configuration: configuration, delegate: RedirectGuard(allowedHosts: allowedHosts), delegateQueue: nil)
         defer { session.finishTasksAndInvalidate() }
+        if let host = request.url?.host() {
+            let target = host.lowercased()
+            try await Task.detached { try NetworkPolicy.checkTarget(target) }.value
+        }
         let (bytes, response) = try await session.bytes(for: request)
         var data = Data()
         for try await byte in bytes {

@@ -190,6 +190,8 @@ enum ManifestValidator {
         if let bytes = NetworkPolicy.ipv4Bytes(host) {
             return bytes[0] != 127 && NetworkPolicy.isAllowed(address: bytes)
         }
+        var numeric = in_addr()
+        if inet_aton(host, &numeric) != 0 { return false }
         return host.contains(".") && host.count <= 253 && !host.hasPrefix(".") && !host.hasSuffix(".")
             && host.allSatisfy { $0.isASCII && ($0.isLowercase || $0.isNumber || $0 == "." || $0 == "-") }
             && host.contains { $0.isLetter }

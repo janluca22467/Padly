@@ -12,7 +12,7 @@ final class FakeSystem: PluginSystemAccess {
     func runScript(path: String) async throws { scripts.append(path) }
     func openApp(bundleIdentifier: String) async throws {}
     func fetch(_ request: URLRequest, allowedHosts: Set<String>) async throws -> (status: Int, body: String) { (200, "ok") }
-    func notify(title: String, body: String) async throws { notifications.append(title) }
+    func notify(title: String, body: String) async throws { notifications.append(body) }
 }
 
 enum TestPlugin {

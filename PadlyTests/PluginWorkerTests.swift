@@ -85,7 +85,7 @@ final class PluginWorkerTests: XCTestCase {
         try await wait("kein Zustand") { manager.liveState(for: reference("run"))?.title == "undefined function" }
         try await manager.invoke(reference("say"))
         try await manager.invoke(reference("globals"))
-        XCTAssertEqual(system.notifications, ["Hallo"])
+        XCTAssertEqual(system.notifications, ["Hallo\nWelt"])
         do {
             try await manager.invoke(reference("fail"))
             XCTFail("Fehler erwartet")

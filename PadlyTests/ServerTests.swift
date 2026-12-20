@@ -24,7 +24,7 @@ final class ServerTests: XCTestCase {
         service = DeckService(
             store: ConfigStore(directory: directory),
             registry: TokenRegistry(storage: MemoryStorage()),
-            gate: PairingGate(makeCode: { "123456" }),
+            gate: { let gate = PairingGate(makeCode: { "123456" }); gate.open(); return gate }(),
             performer: performer
         )
         let router = Router(service: service, asset: { Data($0.utf8) }, appIcon: { nil })
@@ -118,14 +118,31 @@ final class ServerTests: XCTestCase {
     }
 
     func testNetworkPolicy() {
-        for address in ["10.0.0.1", "172.16.0.1", "172.31.255.254", "192.168.1.74", "127.0.0.1"] {
+        for address in ["127.0.0.1", "localhost"] + NetworkPolicy.localAddresses() + [NetworkPolicy.ownLocalName()].compactMap({ $0 }) {
             XCTAssertTrue(NetworkPolicy.isAllowed(hostHeader: address + ":8787"), address)
         }
-        for address in ["8.8.8.8", "172.32.0.1", "100.64.0.1", "169.254.1.1", "example.com", "192.168.1.1.example.com"] {
+        let foreign = ["10.255.255.254", "172.31.255.254", "192.168.254.253"].filter { !NetworkPolicy.localAddresses().contains($0) }
+        for address in foreign + ["8.8.8.8", "100.64.0.1", "169.254.1.1", "example.com", "andere-maschine.local", "x;script-src *.local", "127.0.0.1:80:80"] {
             XCTAssertFalse(NetworkPolicy.isAllowed(hostHeader: address), address)
         }
         XCTAssertTrue(NetworkPolicy.isAllowed(address: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff, 192, 168, 0, 2]))
         XCTAssertFalse(NetworkPolicy.isAllowed(address: [0x2a, 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]))
+    }
+
+    func testForbiddenPluginTargets() {
+        for address in [[127, 0, 0, 1], [0, 0, 0, 0], [169, 254, 169, 254], [224, 0, 0, 1], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff, 127, 0, 0, 1], [0xfe, 0x80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]] as [[UInt8]] {
+            XCTAssertTrue(NetworkPolicy.isForbiddenTarget(address), "\(address)")
+        }
+        for address in [[192, 168, 1, 10], [93, 184, 216, 34]] as [[UInt8]] {
+            XCTAssertFalse(NetworkPolicy.isForbiddenTarget(address), "\(address)")
+        }
+        XCTAssertTrue(NetworkPolicy.isPrivate([10, 0, 0, 1]))
+        XCTAssertFalse(NetworkPolicy.isPrivate([93, 184, 216, 34]))
+        XCTAssertThrowsError(try NetworkPolicy.checkTarget("localhost"))
+        XCTAssertNoThrow(try NetworkPolicy.checkTarget("192.168.1.10"))
+        for host in ["0x7f.1", "127.1", "0177.0.0.1"] {
+            XCTAssertFalse(ManifestValidator.isValidHost(host), host)
+        }
     }
 
     func testScriptTimeoutAndExitStatus() async throws {
