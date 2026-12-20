@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="color-scheme" content="light dark">
+<title>Padly</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<main id="loading" class="center" aria-live="polite">
+  <p>Verbinde mit dem Mac …</p>
+</main>
+
+<main id="pairing" class="center" hidden>
+  <form id="pair-form" novalidate>
+    <h1>Gerät koppeln</h1>
+    <p>Den sechsstelligen Code findest du am Mac im Padly-Fenster in der Menüleiste.</p>
+    <label for="code">Code</label>
+    <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required>
+    <label for="device">Name dieses Geräts</label>
+    <input id="device" maxlength="40" autocomplete="off">
+    <p id="pair-error" class="error" role="alert"></p>
+    <button id="pair-button" class="primary" type="submit">Koppeln</button>
+  </form>
+</main>
+
+<div id="deck" hidden>
+  <header>
+    <nav id="tabs" role="tablist" aria-label="Seiten"></nav>
+    <div class="tools">
+      <span id="status" role="status"></span>
+      <button id="edit" type="button" aria-pressed="false">Bearbeiten</button>
+    </div>
+  </header>
+  <section id="board" aria-label="Tasten">
+    <div id="grid"></div>
+    <p id="empty" hidden>Diese Seite ist leer. Lege Tasten am Mac an oder tippe auf „Bearbeiten“.</p>
+  </section>
+  <p id="toast" role="alert" hidden></p>
+</div>
+
+<dialog id="sheet" aria-labelledby="sheet-title">
+  <form id="sheet-form" method="dialog">
+    <h2 id="sheet-title">Taste bearbeiten</h2>
+    <label for="title">Titel</label>
+    <input id="title" maxlength="40" autocomplete="off">
+    <label for="symbol">Symbol</label>
+    <select id="symbol"></select>
+    <fieldset>
+      <legend>Farbe</legend>
+      <div id="swatches"></div>
+    </fieldset>
+    <div class="row">
+      <button type="button" id="duplicate">Duplizieren</button>
+      <button type="button" id="delete" class="danger">Löschen</button>
+    </div>
+    <div class="row">
+      <button type="button" id="cancel">Abbrechen</button>
+      <button type="submit" class="primary">Sichern</button>
+    </div>
+  </form>
+</dialog>
+</body>
+</html>

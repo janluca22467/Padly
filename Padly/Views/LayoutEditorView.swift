@@ -1,0 +1,168 @@
+import SwiftUI
+
+struct LayoutEditorView: View {
+    let model: AppModel
+    @State private var pageID: UUID?
+    @State private var buttonID: UUID?
+    @State private var buttonToDelete: DeckButton?
+    @State private var pageToDelete: DeckPage?
+
+    private var pages: [DeckPage] { model.store.config.pages }
+    private var page: DeckPage { pages.first { $0.id == pageID } ?? pages[0] }
+
+    var body: some View {
+        HStack(spacing: 0) {
+            sidebar.frame(width: 180)
+            Divider()
+            canvas.frame(minWidth: 380, maxWidth: .infinity, maxHeight: .infinity)
+            Divider()
+            inspector.frame(width: 330)
+        }
+        .confirmationDialog("Taste „\(buttonToDelete?.title ?? "")“ löschen?", isPresented: presence($buttonToDelete), presenting: buttonToDelete) { button in
+            Button("Löschen", role: .destructive) {
+                model.edit { try $0.deleteButton(button.id) }
+                buttonID = nil
+            }
+        }
+        .confirmationDialog("Seite „\(pageToDelete?.name ?? "")“ mit allen Tasten löschen?", isPresented: presence($pageToDelete), presenting: pageToDelete) { target in
+            Button("Löschen", role: .destructive) {
+                model.edit { $0.pages.removeAll { $0.id == target.id } }
+                pageID = nil
+            }
+        }
+    }
+
+    private func presence<Value>(_ value: Binding<Value?>) -> Binding<Bool> {
+        Binding(get: { value.wrappedValue != nil }, set: { if !$0 { value.wrappedValue = nil } })
+    }
+
+    private var sidebar: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            List(selection: Binding(get: { page.id }, set: { pageID = $0; buttonID = nil })) {
+                ForEach(pages) { entry in
+                    Text(entry.name).tag(entry.id)
+                        .contextMenu {
+                            Button("Seite löschen", role: .destructive) { pageToDelete = entry }
+                                .disabled(pages.count == 1)
+                        }
+                }
+                .onMove { source, destination in
+                    model.edit { $0.pages.move(fromOffsets: source, toOffset: destination) }
+                }
+            }
+            Menu("Neue Seite") {
+                ForEach(PageTemplate.allCases) { template in
+                    Button(template.title) {
+                        let next = template.page()
+                        model.edit { $0.pages.append(next) }
+                        pageID = next.id
+                    }
+                }
+            }
+            Button("Seite löschen", role: .destructive) { pageToDelete = page }
+                .disabled(pages.count == 1)
+        }
+        .padding(8)
+    }
+
+    private var canvas: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                TextField("Seitenname", text: Binding(get: { page.name }, set: { name in
+                    let id = page.id
+                    model.edit { config in
+                        guard let index = config.pages.firstIndex(where: { $0.id == id }), !name.isEmpty else { return }
+                        config.pages[index].name = String(name.prefix(ConfigValidator.maximumTitleLength))
+                    }
+                }))
+                Picker("Raster", selection: Binding(get: { GridPreset(columns: page.columns, rows: page.rows) }, set: { preset in
+                    let id = page.id
+                    model.edit { try $0.resizePage(id, columns: preset.columns, rows: preset.rows) }
+                })) {
+                    ForEach(presets) { Text($0.title).tag($0) }
+                }
+                .fixedSize()
+            }
+            if let notice = model.notice {
+                Text(notice).foregroundStyle(Color.warning)
+            }
+            GeometryReader { proxy in
+                let side = max(44, min((proxy.size.width - CGFloat(page.columns - 1) * 8) / CGFloat(page.columns), (proxy.size.height - CGFloat(page.rows - 1) * 8) / CGFloat(page.rows)))
+                LazyVGrid(columns: Array(repeating: GridItem(.fixed(side), spacing: 8), count: page.columns), spacing: 8) {
+                    ForEach(0..<page.capacity, id: \.self) { slot in
+                        cell(slot).frame(width: side, height: side)
+                    }
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .padding(12)
+    }
+
+    private var presets: [GridPreset] {
+        let current = GridPreset(columns: page.columns, rows: page.rows)
+        return GridPreset.all.contains(current) ? GridPreset.all : GridPreset.all + [current]
+    }
+
+    @ViewBuilder
+    private func cell(_ slot: Int) -> some View {
+        Group {
+            if let button = page.button(at: slot) {
+                Button { buttonID = button.id } label: { KeyFace(button: button) }
+                    .buttonStyle(.plain)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 6).stroke(Color.accentMark, lineWidth: buttonID == button.id ? 3 : 0)
+                    }
+                    .draggable(button.id.uuidString)
+                    .contextMenu {
+                        Button("Duplizieren") { duplicate(button) }
+                        Button("Löschen", role: .destructive) { buttonToDelete = button }
+                    }
+            } else {
+                Button {
+                    let id = page.id
+                    model.edit { try $0.addButton(pageID: id, slot: slot) }
+                    buttonID = page.button(at: slot)?.id
+                } label: {
+                    Image(systemName: "plus")
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .contentShape(Rectangle())
+                        .background(RoundedRectangle(cornerRadius: 6).stroke(.tertiary, style: StrokeStyle(lineWidth: 1, dash: [4])))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Taste auf Platz \(slot + 1) anlegen")
+            }
+        }
+        .dropDestination(for: String.self) { items, _ in
+            guard let id = items.first.flatMap(UUID.init(uuidString:)), page.buttons.contains(where: { $0.id == id }) else { return false }
+            model.edit { try $0.moveButton(id, to: slot) }
+            return true
+        }
+    }
+
+    private func duplicate(_ button: DeckButton) {
+        model.edit { try $0.duplicateButton(button.id) }
+    }
+
+    @ViewBuilder
+    private var inspector: some View {
+        if let button = page.buttons.first(where: { $0.id == buttonID }) {
+            VStack(spacing: 0) {
+                ButtonEditorView(model: model, buttonID: button.id)
+                    .id(button.id)
+                HStack {
+                    Button("Duplizieren") { duplicate(button) }
+                    Spacer()
+                    Button("Löschen", role: .destructive) { buttonToDelete = button }
+                }
+                .padding(12)
+            }
+        } else {
+            Text("Wähle eine Taste oder klicke auf einen freien Platz, um eine anzulegen.")
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .padding(24)
+                .frame(maxHeight: .infinity)
+        }
+    }
+}
