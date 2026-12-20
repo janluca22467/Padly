@@ -178,33 +178,17 @@ function render() {
   });
   const grid = element("grid");
   grid.replaceChildren(...cells);
-  shape = { columns, rows };
+  const shape = { columns, rows };
   for (const id of feedback.keys()) decorate(id);
   element("empty").hidden = page.buttons.length > 0;
   grid.hidden = page.buttons.length === 0;
-  layout();
+  layout(shape);
 }
 
-let shape = { columns: 1, rows: 1 };
-
-function layout() {
-  const board = element("board");
-  const style = getComputedStyle(board);
-  const width = board.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-  const height = board.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
-  const { columns, rows } = shape;
-  const gapRatio = 0.14;
-  const padRatio = 0.16;
-  const key = Math.floor(Math.min(
-    width / (columns + gapRatio * (columns - 1) + padRatio * 2),
-    height / (rows + gapRatio * (rows - 1) + padRatio * 2),
-    180,
-  ));
+function layout(shape) {
   const root = element("chassis").style;
-  root.setProperty("--key", `${Math.max(key, 44)}px`);
-  root.setProperty("--gap", `${Math.round(key * gapRatio)}px`);
-  root.setProperty("--pad", `${Math.round(key * padRatio)}px`);
-  root.setProperty("--columns", String(columns));
+  root.setProperty("--columns", String(shape.columns));
+  root.setProperty("--rows", String(shape.rows));
 }
 
 function mask(symbol) {
@@ -355,7 +339,6 @@ element("board").addEventListener("touchend", (event) => {
 });
 
 portrait.addEventListener("change", render);
-addEventListener("resize", () => { if (state) layout(); });
 element("code").addEventListener("input", (event) => {
   const field = event.target;
   field.value = field.value.replace(/\D/g, "").slice(0, 6);
