@@ -42,6 +42,20 @@ final class PluginPermissionTests: XCTestCase {
         XCTAssertEqual(system.notifications, ["Hallo"])
     }
 
+    func testNowPlayingNeedsPermissionAndKnownProvider() async throws {
+        let denied = try host(permissions: ["media"], approved: [.media])
+        await expectDenied(denied, "host.music.nowPlaying", userInitiated: false)
+        let host = try host(permissions: ["nowPlaying"], approved: [.nowPlaying])
+        await expectDenied(host, "host.music.nowPlaying", .object(["provider": .string("tidal")]), userInitiated: false)
+        let nothing = try await host.handle(method: "host.music.nowPlaying", params: .null, userInitiated: false)
+        XCTAssertEqual(nothing, .null)
+        system.playing = NowPlaying(title: "Song", artist: "Band", album: "Album", duration: 200, position: 12, playing: true, artwork: nil)
+        let reply = try await host.handle(method: "host.music.nowPlaying", params: .object(["provider": .string("appleMusic")]), userInitiated: false)
+        XCTAssertEqual(reply["title"].string, "Song")
+        XCTAssertEqual(reply["duration"].number, 200)
+        XCTAssertEqual(reply["playing"].bool, true)
+    }
+
     func testShellOnlyRunsFileChosenByUser() async throws {
         let host = try host(permissions: ["shell"], approved: [.shell])
         await expectDenied(host, "host.shell.run", .object(["setting": .string("script")]))

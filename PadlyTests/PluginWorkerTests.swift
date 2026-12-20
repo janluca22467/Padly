@@ -111,6 +111,27 @@ final class PluginWorkerTests: XCTestCase {
         XCTAssertEqual(manager.options["de.example.test"]?["device"]?.map(\.title), ["Küche"])
     }
 
+    func testPluginShowsCoverAndProgress() async throws {
+        let cover = ArtworkStore.shared.store(Data("bild".utf8))
+        let script = """
+        padly.register({ onStart() {
+          padly.setState("run", { title: "Song", subtitle: "Band", image: "\(cover)", progress: { position: 30, duration: 200, playing: false } });
+          padly.setState("other", { title: "Fremd", image: "\(String(repeating: "a", count: 64))", progress: { position: 5, duration: -1 } });
+        }, actions: { run() {}, other() {} } });
+        """
+        let files = try TestPlugin.files(code: script, permissions: [], actions: [["id": "run", "title": "run", "symbol": "play.fill"], ["id": "other", "title": "other", "symbol": "play.fill"]])
+        try manager.install(PluginPackage.load(files: files, appVersion: "1.0"))
+        try await wait("kein Zustand") { manager.liveState(for: reference("other")) != nil && manager.liveState(for: reference("run")) != nil }
+        let state = try XCTUnwrap(manager.liveState(for: reference("run")))
+        XCTAssertEqual(state.subtitle, "Band")
+        XCTAssertEqual(state.cover, cover)
+        XCTAssertEqual(state.progress?.now(Date().addingTimeInterval(60)).position, 30)
+        let other = try XCTUnwrap(manager.liveState(for: reference("other")))
+        XCTAssertNil(other.cover)
+        XCTAssertNil(other.progress)
+        XCTAssertEqual(ArtworkStore.shared.data(cover), Data("bild".utf8))
+    }
+
     func testWorkerRunsSandboxed() async throws {
         let process = try await install()
         typealias Check = @convention(c) (Int32, UnsafePointer<CChar>?, Int32) -> Int32

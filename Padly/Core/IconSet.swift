@@ -4,6 +4,7 @@ enum IconSet {
     private static let entries: [(name: String, title: String, body: String)] = [
         ("playpause.fill", "Play/Pause", ##"<path d="M3 6l8 6-8 6z" fill="#000" stroke="#000" stroke-width="1.5" stroke-linejoin="round"/><path d="M15 6v12" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 6v12" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>"##),
         ("play.fill", "Play", ##"<path d="M7 5l12 7-12 7z" fill="#000" stroke="#000" stroke-width="1.5" stroke-linejoin="round"/>"##),
+        ("pause.fill", "Pause", ##"<path d="M7 5h3v14H7z" fill="#000" stroke="#000" stroke-width="1.5" stroke-linejoin="round"/><path d="M14 5h3v14h-3z" fill="#000" stroke="#000" stroke-width="1.5" stroke-linejoin="round"/>"##),
         ("stop.fill", "Stopp", ##"<path d="M6 6h12v12H6z" fill="#000" stroke="#000" stroke-width="1.5" stroke-linejoin="round"/>"##),
         ("forward.fill", "Vorwärts", ##"<path d="M3 6l9 6-9 6z" fill="#000" stroke="#000" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 6l9 6-9 6z" fill="#000" stroke="#000" stroke-width="1.5" stroke-linejoin="round"/>"##),
         ("backward.fill", "Rückwärts", ##"<path d="M21 6l-9 6 9 6z" fill="#000" stroke="#000" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 6l-9 6 9 6z" fill="#000" stroke="#000" stroke-width="1.5" stroke-linejoin="round"/>"##),

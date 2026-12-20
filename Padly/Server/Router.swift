@@ -37,6 +37,12 @@ struct Router {
         if request.path == "/app-icon.png", let data = appIcon() {
             return HTTPResponse(status: 200, headers: ["Content-Type": "image/png", "Cache-Control": "max-age=86400"], body: data)
         }
+        if request.path.hasPrefix("/art/"), request.path.hasSuffix(".jpg") {
+            let key = String(request.path.dropFirst("/art/".count).dropLast(".jpg".count))
+            if ArtworkStore.isValidKey(key), let data = ArtworkStore.shared.data(key) {
+                return HTTPResponse(status: 200, headers: ["Content-Type": "image/jpeg", "Cache-Control": "max-age=86400, immutable"], body: data)
+            }
+        }
         if request.path.hasPrefix("/icons/"), request.path.hasSuffix(".svg") {
             let name = String(request.path.dropFirst("/icons/".count).dropLast(".svg".count))
             if ConfigValidator.isValidSymbol(name) {

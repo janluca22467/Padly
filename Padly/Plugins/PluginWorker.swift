@@ -138,6 +138,7 @@ final class PluginWorker: @unchecked Sendable {
       expose("shell", "runScript", "host.shell.run", (setting) => ({ setting }));
       expose("network", "fetch", "host.network.fetch", (url, options) => Object.assign({ url }, options || {}));
       expose("notifications", "notify", "host.notify", (title, body) => ({ title, body }));
+      expose("nowPlaying", "nowPlaying", "host.music.nowPlaying", (provider) => ({ provider: provider || "appleMusic" }));
       globalThis.padly = {
         settings: __settings,
         host: Object.freeze(host),

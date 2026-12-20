@@ -48,7 +48,7 @@ Weichen installierte Dateien von den bestätigten ab, wird das Plugin nicht gest
 | `version`, `minAppVersion` | ja | Form `1.2.3` |
 | `description`, `author`, `origin` | nein | werden angezeigt, nicht geprüft |
 | `main` | ja | Pfad der JavaScript-Datei, höchstens 300 KB |
-| `permissions` | ja | `keyboard`, `media`, `apps`, `shell`, `network`, `notifications` |
+| `permissions` | ja | `keyboard`, `media`, `apps`, `shell`, `network`, `notifications`, `nowPlaying` |
 | `networkHosts` | bei `network` | höchstens 10 Einträge (entbehrlich, wenn ein Einstellungsfeld `host` hat): Servernamen, `.local`-Namen oder private IPv4-Adressen (nicht `127.0.0.1`) |
 | `actions` | ja | 1 bis 30: `id`, `title`, `symbol` (SF Symbol), `icon`, `permissions`, `parameters` |
 | `settings` | nein | Felder der Einstellungen |
@@ -72,12 +72,13 @@ padly.register({
 });
 padly.settings;
 padly.setState("name", { title: "12:00", symbol: "stop.fill" });
+padly.setState("name", { title: "Song", subtitle: "Interpret", image: track.artwork, progress: { position: 42, duration: 210, playing: true } });
 padly.every(500, () => {});
 padly.cancel(id);
 padly.log("Text");
 ```
 
-Zustände gelten je Aktion und erscheinen sofort auf allen Tasten mit dieser Aktion. `every` hat ein Mindestintervall von 250 ms, höchstens 8 Zeitgeber. Es gibt weder `require` noch Dateizugriff, `fetch` oder Prozesse.
+Zustände gelten je Aktion und erscheinen sofort auf allen Tasten mit dieser Aktion. `subtitle` erscheint als zweite Zeile. `image` nimmt nur einen Cover-Schlüssel aus `nowPlaying`, dann füllt das Bild die Taste. `progress` zeichnet einen Fortschrittsbalken, den der Browser bei `playing: true` selbst weiterlaufen lässt; sende ihn deshalb nur neu, wenn sich Titel, Wiedergabe oder Position sprunghaft ändern. `every` hat ein Mindestintervall von 250 ms, höchstens 8 Zeitgeber. Es gibt weder `require` noch Dateizugriff, `fetch` oder Prozesse.
 
 `padly.host` enthält nur die Funktionen der bestätigten Rechte. Alle liefern ein Promise.
 
@@ -89,6 +90,7 @@ Zustände gelten je Aktion und erscheinen sofort auf allen Tasten mit dieser Akt
 | `runScript(einstellungsSchlüssel)` startet die am Mac gewählte Datei, ohne Argumente | `shell` | ja |
 | `fetch(url, { method, headers, body })` HTTPS oder HTTP (unverschlüsselt) zu `networkHosts` und eingetragenen Adressen, Antwort bis 256 KB | `network` | nein |
 | `notify(title, body)` | `notifications` | nein |
+| `nowPlaying(anbieter)` liefert `{ title, artist, album, duration, position, playing, artwork }` oder `null`. Anbieter: `appleMusic`. Läuft die Musik-App nicht, kommt `null`, sie wird nicht gestartet. | `nowPlaying` | nein |
 
 ### RPC-Protokoll
 
@@ -103,9 +105,9 @@ Host an Worker:
 | `settingsChanged` | `settings` | `true` | 5 s |
 | `ping` | keine | `true` | 5 s |
 
-Worker an Host, als Anfrage: `host.keyboard.send` `{ keyCode, modifiers }`, `host.media` `{ command }`, `host.app.open` `{ bundleIdentifier }`, `host.shell.run` `{ setting }`, `host.network.fetch` `{ url, method, headers, body }` mit Ergebnis `{ status, body }`, `host.notify` `{ title, body }`.
+Worker an Host, als Anfrage: `host.keyboard.send` `{ keyCode, modifiers }`, `host.media` `{ command }`, `host.app.open` `{ bundleIdentifier }`, `host.shell.run` `{ setting }`, `host.network.fetch` `{ url, method, headers, body }` mit Ergebnis `{ status, body }`, `host.notify` `{ title, body }`, `host.music.nowPlaying` `{ provider }`.
 
-Worker an Host, als Benachrichtigung: `state.set` `{ action, title, symbol }`, `log` `{ message }`.
+Worker an Host, als Benachrichtigung: `state.set` `{ action, title, symbol, subtitle, image, progress }`, `log` `{ message }`.
 
 Der Host prüft jedes Recht selbst und erlaubt höchstens 30 Aufrufe in 10 Sekunden. Fehler: `-32601` unbekannte Methode, `-32000` Start fehlgeschlagen, `-32001` Aufruf abgelehnt.
 

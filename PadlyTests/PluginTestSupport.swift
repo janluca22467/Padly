@@ -13,6 +13,8 @@ final class FakeSystem: PluginSystemAccess {
     func openApp(bundleIdentifier: String) async throws {}
     func fetch(_ request: URLRequest, allowedHosts: Set<String>) async throws -> (status: Int, body: String) { (200, "ok") }
     func notify(title: String, body: String) async throws { notifications.append(body) }
+    var playing: NowPlaying?
+    func nowPlaying(_ provider: MusicProvider) async throws -> NowPlaying? { playing }
 }
 
 enum TestPlugin {

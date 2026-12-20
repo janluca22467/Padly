@@ -1,7 +1,7 @@
 import Foundation
 
 enum PluginPermission: String, Codable, CaseIterable, Sendable {
-    case keyboard, media, apps, shell, network, notifications
+    case keyboard, media, apps, shell, network, notifications, nowPlaying
 
     var title: String {
         switch self {
@@ -11,6 +11,7 @@ enum PluginPermission: String, Codable, CaseIterable, Sendable {
         case .shell: "Von dir ausgewählte Skriptdateien ausführen"
         case .network: "Verbindungen zu den genannten Servern und Geräten, auch im Heimnetz und unverschlüsselt (HTTP)"
         case .notifications: "Mitteilungen anzeigen"
+        case .nowPlaying: "Sehen, was in deiner Musik-App läuft (Titel, Interpret, Cover)"
         }
     }
 }

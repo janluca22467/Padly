@@ -58,7 +58,10 @@ final class DeckService {
                     textColor: button.color.textCSS,
                     hint: hint(for: button.action),
                     status: statusText(for: button),
-                    page: pageTarget(button.action)
+                    page: pageTarget(button.action),
+                    subtitle: live.subtitle,
+                    cover: live.cover,
+                    progress: live.progress
                 )
             })
         }
@@ -93,6 +96,9 @@ final class DeckService {
         if case .plugin(let reference) = button.action, let state = plugins?.liveState(for: reference) {
             result.title = state.title ?? result.title
             result.symbol = state.symbol ?? result.symbol
+            result.subtitle = state.subtitle
+            result.cover = state.cover.map { "/art/\($0).jpg" }
+            result.progress = state.progress.map { $0.now() }.map { ProgressState(position: $0.position, duration: $0.duration, playing: $0.playing) }
         }
         return result
     }

@@ -43,6 +43,15 @@ struct ButtonState: Encodable, Equatable, Sendable {
     var hint: String?
     var status: String?
     var page: String?
+    var subtitle: String?
+    var cover: String?
+    var progress: ProgressState?
+}
+
+struct ProgressState: Encodable, Equatable, Sendable {
+    var position: Double
+    var duration: Double
+    var playing: Bool
 }
 
 struct PageState: Encodable, Equatable, Sendable {
@@ -75,6 +84,9 @@ struct LiveMessage: Encodable, Equatable, Sendable {
 struct LiveButton: Encodable, Equatable, Sendable {
     var title: String
     var symbol: String
+    var subtitle: String?
+    var cover: String?
+    var progress: ProgressState?
 }
 
 struct ResultMessage: Encodable, Equatable, Sendable {

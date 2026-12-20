@@ -410,3 +410,81 @@ input {
 @media (prefers-reduced-motion: reduce) {
   .done .status { opacity: 1; }
 }
+
+.subtitle {
+  position: relative;
+  max-width: 100%;
+  flex: none;
+  margin-top: -2cqmin;
+  font-weight: 500;
+  font-size: clamp(9px, 11cqmin, 19px);
+  line-height: 1.15;
+  opacity: .72;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.face.titled .icon { width: 36cqmin; height: 36cqmin; }
+
+.face.titled .label { -webkit-line-clamp: 1; line-clamp: 1; }
+
+.progress {
+  position: absolute;
+  left: 9cqmin;
+  right: 9cqmin;
+  bottom: 6cqmin;
+  height: max(3px, 2.4cqmin);
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--text) 22%, transparent);
+  overflow: hidden;
+}
+
+.progress > span {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--text);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform .25s linear;
+}
+
+.face.cover {
+  justify-content: flex-end;
+  align-items: stretch;
+  gap: 1.5cqmin;
+  padding: 0 8cqmin 14cqmin;
+  background: #000;
+  color: #fff;
+  overflow: hidden;
+}
+
+.face.cover .art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.face.cover::after {
+  content: "";
+  position: absolute;
+  inset: 40% 0 0;
+  background: linear-gradient(to bottom, rgb(0 0 0 / 0), rgb(0 0 0 / .78));
+  pointer-events: none;
+}
+
+.face.cover .label, .face.cover .subtitle {
+  z-index: 1;
+  text-align: left;
+  color: #fff;
+}
+
+.face.cover .label { -webkit-line-clamp: 1; line-clamp: 1; font-size: clamp(10px, 12.5cqmin, 22px); }
+
+.face.cover .progress { z-index: 1; background: rgb(255 255 255 / .28); }
+
+.face.cover .progress > span { background: #fff; }

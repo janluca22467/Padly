@@ -248,32 +248,71 @@ function applyLive(buttons) {
     for (const button of page.buttons) {
       const next = known.get(button.id.toLowerCase());
       if (!next) continue;
-      button.title = next.title;
-      button.symbol = next.symbol;
+      const rich = next.cover !== button.cover || Boolean(next.subtitle) !== Boolean(button.subtitle) || Boolean(next.progress) !== Boolean(button.progress);
+      Object.assign(button, { title: next.title, symbol: next.symbol, subtitle: next.subtitle, cover: next.cover, progress: next.progress });
+      if (button.progress) button.progress.at = performance.now();
       const key = keyFor(button.id);
       if (!key) continue;
+      if (rich) {
+        key.replaceWith(keyElement(button));
+        decorate(button.id);
+        continue;
+      }
       const label = key.querySelector(".label");
       label.textContent = next.title;
       label.hidden = !next.title;
+      const subtitle = key.querySelector(".subtitle");
+      if (subtitle) subtitle.textContent = next.subtitle || "";
       key.querySelector(".icon")?.style.setProperty("--mask", mask(next.symbol));
-      key.setAttribute("aria-label", button.hint ? `${next.title}. ${button.hint}` : next.title);
+      key.setAttribute("aria-label", describe(button));
     }
   }
 }
+
+function describe(button) {
+  const text = [button.title, button.subtitle].filter(Boolean).join(", ") || "Taste ohne Titel";
+  return button.hint ? `${text}. ${button.hint}` : text;
+}
+
+function tick() {
+  if (!state) return;
+  const now = performance.now();
+  for (const page of state.pages) {
+    for (const button of page.buttons) {
+      const progress = button.progress;
+      if (!progress) continue;
+      const fill = keyFor(button.id)?.querySelector(".progress > span");
+      if (!fill) continue;
+      const elapsed = progress.playing ? (now - progress.at) / 1000 : 0;
+      const share = Math.min(1, (progress.position + elapsed) / progress.duration);
+      fill.style.transform = `scaleX(${share})`;
+    }
+  }
+}
+
+setInterval(tick, 250);
 
 function keyElement(button) {
   const key = document.createElement("button");
   key.type = "button";
   key.className = button.hint ? "key blocked" : "key";
   key.dataset.id = button.id;
-  key.setAttribute("aria-label", button.hint ? `${button.title}. ${button.hint}` : button.title || "Taste ohne Titel");
+  key.setAttribute("aria-label", describe(button));
 
   const face = document.createElement("span");
   face.className = "face";
   face.style.setProperty("--color", button.color);
   face.style.setProperty("--text", button.textColor);
   if (!button.title) face.classList.add("untitled");
-  if (button.image) {
+  if (button.cover) {
+    face.classList.add("cover");
+    const art = document.createElement("img");
+    art.className = "art";
+    art.src = button.cover;
+    art.alt = "";
+    art.draggable = false;
+    face.append(art);
+  } else if (button.image) {
     face.classList.add("picture");
     const image = document.createElement("img");
     image.src = button.image;
@@ -297,7 +336,23 @@ function keyElement(button) {
   const status = document.createElement("span");
   status.className = "status";
   status.setAttribute("aria-live", "polite");
-  face.append(label, note, status);
+  face.append(label);
+  if (button.subtitle) {
+    const subtitle = document.createElement("span");
+    subtitle.className = "subtitle";
+    subtitle.textContent = button.subtitle;
+    face.append(subtitle);
+    face.classList.add("titled");
+  }
+  if (button.progress) {
+    if (button.progress.at === undefined) button.progress.at = performance.now();
+    const track = document.createElement("span");
+    track.className = "progress";
+    const fill = document.createElement("span");
+    track.append(fill);
+    face.append(track);
+  }
+  face.append(note, status);
   key.append(face);
   key.onpointerdown = () => key.classList.add("down");
   key.onpointerup = key.onpointerleave = key.onpointercancel = () => key.classList.remove("down");

@@ -9,6 +9,7 @@ protocol PluginSystemAccess {
     func openApp(bundleIdentifier: String) async throws
     func fetch(_ request: URLRequest, allowedHosts: Set<String>) async throws -> (status: Int, body: String)
     func notify(title: String, body: String) async throws
+    func nowPlaying(_ provider: MusicProvider) async throws -> NowPlaying?
 }
 
 @MainActor
@@ -28,6 +29,7 @@ struct PluginHost {
         case "host.shell.run": .shell
         case "host.network.fetch": .network
         case "host.notify": .notifications
+        case "host.music.nowPlaying": .nowPlaying
         default: nil
         }
     }
@@ -67,6 +69,11 @@ struct PluginHost {
             let heading = params["title"].string.map { String($0.prefix(100)) }
             let text = [heading, params["body"].string.map { String($0.prefix(300)) }].compactMap { $0 }.joined(separator: "\n")
             try await system.notify(title: manifest.name, body: text)
+        case .nowPlaying:
+            guard let provider = MusicProvider(rawValue: params["provider"].string ?? MusicProvider.appleMusic.rawValue) else {
+                throw PluginError("Diesen Musikanbieter kennt Padly nicht.")
+            }
+            return try await system.nowPlaying(provider)?.json ?? .null
         }
         return .bool(true)
     }
@@ -120,6 +127,10 @@ struct MacSystemAccess: PluginSystemAccess {
 
     func runScript(path: String) async throws {
         try await ScriptRunner.run(Script(name: URL(filePath: path).lastPathComponent, path: path, arguments: [], timeoutSeconds: 8))
+    }
+
+    func nowPlaying(_ provider: MusicProvider) async throws -> NowPlaying? {
+        try await NowPlayingReader.shared.read(provider)
     }
 
     func openApp(bundleIdentifier: String) async throws {

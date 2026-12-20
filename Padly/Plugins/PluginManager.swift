@@ -11,6 +11,27 @@ struct PluginRecord: Codable, Equatable, Sendable, Identifiable {
 struct LiveState: Encodable, Equatable, Sendable {
     var title: String?
     var symbol: String?
+    var subtitle: String?
+    var cover: String?
+    var progress: LiveProgress?
+}
+
+struct LiveProgress: Codable, Equatable, Sendable {
+    var position: Double
+    var duration: Double
+    var playing: Bool
+    var stamp: Date
+
+    func now(_ date: Date = Date()) -> LiveProgress {
+        guard playing else { return self }
+        return LiveProgress(position: min(duration, position + max(0, date.timeIntervalSince(stamp))), duration: duration, playing: playing, stamp: date)
+    }
+
+    static func parse(_ value: JSONValue) -> LiveProgress? {
+        guard let duration = value["duration"].number, duration.isFinite, duration > 0, duration < 86_400,
+              let position = value["position"].number, position.isFinite else { return nil }
+        return LiveProgress(position: min(max(position, 0), duration), duration: duration, playing: value["playing"].bool ?? false, stamp: Date())
+    }
 }
 
 struct InstalledPlugin: Identifiable {
@@ -311,7 +332,10 @@ final class PluginManager {
             guard let action = params["action"].string, plugin(id)?.manifest?.action(action) != nil else { return }
             let next = LiveState(
                 title: params["title"].string.map { String($0.prefix(ConfigValidator.maximumTitleLength)) },
-                symbol: params["symbol"].string.flatMap { ConfigValidator.isValidSymbol($0) && !$0.isEmpty ? $0 : nil }
+                symbol: params["symbol"].string.flatMap { ConfigValidator.isValidSymbol($0) && !$0.isEmpty ? $0 : nil },
+                subtitle: params["subtitle"].string.map { String($0.prefix(ConfigValidator.maximumTitleLength)) }.flatMap { $0.isEmpty ? nil : $0 },
+                cover: params["image"].string.flatMap { ArtworkStore.isValidKey($0) && ArtworkStore.shared.contains($0) ? $0 : nil },
+                progress: LiveProgress.parse(params["progress"])
             )
             let key = Self.stateKey(action, params["parameters"].object ?? [:])
             guard states[id]?[key] != next, states[id]?[key] != nil || (states[id]?.count ?? 0) < 2_000 else { return }

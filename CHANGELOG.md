@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4
+
+### Neu
+- **Music Control:** Plugins können sehen, was in Apple Music läuft, und auf einer Taste Cover, Titel, Interpret und einen mitlaufenden Fortschrittsbalken zeigen. Dafür gibt es das neue Recht „Wiedergabe lesen“ und das offizielle Plugin „Music Control“ in der Bibliothek.
+- Neues Symbol „Pause“.
+
 ## 1.3.1
 
 ### Geändert
