@@ -302,52 +302,51 @@ function keyElement(button) {
 
 let audio = null;
 
-function tone(context, output, time, { type = "sine", from, to = from, decay, gain }) {
-  const oscillator = context.createOscillator();
-  oscillator.type = type;
-  oscillator.frequency.setValueAtTime(from, time);
-  if (to !== from) oscillator.frequency.exponentialRampToValueAtTime(to, time + decay);
-  const envelope = context.createGain();
-  envelope.gain.setValueAtTime(0.0001, time);
-  envelope.gain.exponentialRampToValueAtTime(gain, time + 0.002);
-  envelope.gain.exponentialRampToValueAtTime(0.0001, time + decay);
-  oscillator.connect(envelope).connect(output);
-  oscillator.start(time);
-  oscillator.stop(time + decay + 0.02);
+function vary(value, amount) {
+  return value * (1 + (Math.random() * 2 - 1) * amount);
 }
 
-function noise(context, output, time, { decay, filter, frequency, gain }) {
-  const length = Math.ceil(context.sampleRate * (decay + 0.02));
+function strike(context, output, time, { modes, burst, level }) {
+  const length = Math.ceil(context.sampleRate * (burst * 8 + 0.002));
   const buffer = context.createBuffer(1, length, context.sampleRate);
   const samples = buffer.getChannelData(0);
-  for (let index = 0; index < length; index += 1) samples[index] = Math.random() * 2 - 1;
+  for (let index = 0; index < length; index += 1) {
+    samples[index] = (Math.random() * 2 - 1) * Math.exp(-index / (context.sampleRate * burst));
+  }
   const source = context.createBufferSource();
   source.buffer = buffer;
-  const shape = context.createBiquadFilter();
-  shape.type = filter;
-  shape.frequency.value = frequency;
-  const envelope = context.createGain();
-  envelope.gain.setValueAtTime(gain, time);
-  envelope.gain.exponentialRampToValueAtTime(0.0001, time + decay);
-  source.connect(shape).connect(envelope).connect(output);
+  for (const [frequency, quality, amount] of modes) {
+    const mode = context.createBiquadFilter();
+    mode.type = "bandpass";
+    mode.frequency.value = vary(frequency, 0.04);
+    mode.Q.value = quality;
+    const gain = context.createGain();
+    gain.gain.value = vary(amount * level, 0.15);
+    source.connect(mode).connect(gain).connect(output);
+  }
   source.start(time);
-  source.stop(time + decay + 0.02);
 }
 
 const voices = {
   click: (context, output, time) => {
-    noise(context, output, time, { decay: 0.025, filter: "highpass", frequency: 2500, gain: 0.9 });
-    tone(context, output, time, { from: 1800, to: 900, decay: 0.02, gain: 0.3 });
+    strike(context, output, time, { burst: 0.0007, level: 6.39, modes: [[3300, 18, 1], [5200, 22, 0.7], [7600, 25, 0.45], [2100, 10, 0.4]] });
+    strike(context, output, time + vary(0.012, 0.15), { burst: 0.0012, level: 4.26, modes: [[1200, 6, 0.8], [2400, 8, 0.5], [480, 4, 0.5]] });
   },
-  tick: (context, output, time) => tone(context, output, time, { from: 2400, decay: 0.03, gain: 0.5 }),
-  pop: (context, output, time) => tone(context, output, time, { from: 700, to: 160, decay: 0.08, gain: 0.9 }),
+  tick: (context, output, time) => {
+    strike(context, output, time, { burst: 0.0008, level: 2.76, modes: [[2600, 5, 1], [4100, 7, 0.6], [1500, 3, 0.4]] });
+    strike(context, output, time + vary(0.006, 0.2), { burst: 0.001, level: 1.38, modes: [[900, 4, 0.5], [2000, 5, 0.3]] });
+  },
+  pop: (context, output, time) => {
+    strike(context, output, time, { burst: 0.002, level: 8.19, modes: [[170, 4, 1], [380, 5, 0.8], [820, 6, 0.5], [1600, 6, 0.25]] });
+    strike(context, output, time + vary(0.004, 0.2), { burst: 0.0006, level: 2.34, modes: [[2400, 8, 0.4], [3600, 10, 0.2]] });
+  },
   clack: (context, output, time) => {
-    tone(context, output, time, { type: "triangle", from: 320, to: 180, decay: 0.06, gain: 0.8 });
-    noise(context, output, time, { decay: 0.03, filter: "bandpass", frequency: 1200, gain: 0.6 });
+    strike(context, output, time, { burst: 0.0006, level: 5.7, modes: [[1900, 12, 1], [3100, 14, 0.8], [4700, 16, 0.6], [900, 5, 0.5]] });
+    strike(context, output, time + vary(0.004, 0.2), { burst: 0.0015, level: 2.85, modes: [[600, 3, 0.6], [1400, 5, 0.4]] });
   },
   glass: (context, output, time) => {
-    tone(context, output, time, { from: 1760, decay: 0.35, gain: 0.35 });
-    tone(context, output, time, { from: 2640, decay: 0.25, gain: 0.18 });
+    strike(context, output, time, { burst: 0.0005, level: 6.5, modes: [[3800, 25, 1], [6100, 30, 0.7], [2600, 15, 0.5]] });
+    strike(context, output, time + vary(0.045, 0.1), { burst: 0.0005, level: 4.55, modes: [[3700, 25, 1], [5900, 30, 0.6], [2500, 15, 0.5]] });
   },
 };
 

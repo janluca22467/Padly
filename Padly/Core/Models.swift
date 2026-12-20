@@ -263,11 +263,11 @@ enum ClickSound: String, Codable, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .click: "Klick"
-        case .tick: "Tick"
-        case .pop: "Plopp"
-        case .clack: "Klack"
-        case .glass: "Glas"
+        case .click: "Mechanische Tastatur"
+        case .tick: "Laptop-Tastatur"
+        case .pop: "Gedämpfte Taste"
+        case .clack: "Lichtschalter"
+        case .glass: "Kugelschreiber"
         }
     }
 }
