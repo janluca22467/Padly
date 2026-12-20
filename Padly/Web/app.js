@@ -300,6 +300,11 @@ function keyElement(button) {
   return key;
 }
 
+function tap() {
+  if (navigator.vibrate) navigator.vibrate(12);
+  else element("haptic").click();
+}
+
 function press(button) {
   if (button.hint) {
     toast(button.hint);
@@ -310,7 +315,7 @@ function press(button) {
   if (send({ type: "press", buttonID: button.id, requestID })) {
     pending.set(requestID, button.id);
     mark(button.id, "busy");
-    if (navigator.vibrate) navigator.vibrate(12);
+    tap();
   }
 }
 
