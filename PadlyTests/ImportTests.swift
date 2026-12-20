@@ -62,8 +62,11 @@ final class ImportTests: XCTestCase {
         for template in PageTemplate.allCases {
             try ConfigValidator.validate(template.page())
         }
-        for name in SymbolCatalog.names {
-            XCTAssertNotNil(SymbolRenderer.png(name), name)
+        for name in IconSet.names {
+            XCTAssertNotNil(NSImage(data: IconSet.svg(name)), name)
+        }
+        for template in PageTemplate.allCases {
+            XCTAssertTrue(template.page().buttons.allSatisfy { IconSet.contains($0.symbol) }, template.title)
         }
     }
 

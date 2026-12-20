@@ -2,19 +2,15 @@
 
 const element = (id) => document.getElementById(id);
 const views = ["loading", "pairing", "deck"];
+const portrait = matchMedia("(orientation: portrait)");
 
 let token = localStorage.getItem("padly.token");
 let socket = null;
 let state = null;
 let pageID = localStorage.getItem("padly.page");
-let editing = false;
-let online = false;
 let retry = 500;
 let lastPong = 0;
 let toastTimer = 0;
-let selected = null;
-let selectedColor = null;
-let drag = null;
 const pending = new Map();
 const feedback = new Map();
 
@@ -28,13 +24,6 @@ function toast(message) {
   box.hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { box.hidden = true; }, 4000);
-}
-
-function setStatus(connected) {
-  online = connected;
-  const status = element("status");
-  status.textContent = connected ? "Verbunden" : "Getrennt";
-  status.className = connected ? "online" : "offline";
 }
 
 function send(message) {
@@ -58,10 +47,10 @@ function connect() {
   current.onclose = () => {
     if (socket !== current) return;
     socket = null;
-    setStatus(false);
     for (const id of pending.values()) mark(id, "failed");
     pending.clear();
     if (!token) return;
+    element("offline").hidden = false;
     if (!state) element("loading").firstElementChild.textContent = "Der Mac ist nicht erreichbar. Neuer Versuch …";
     setTimeout(connect, retry);
     retry = Math.min(retry * 2, 5000);
@@ -73,19 +62,15 @@ function receive(message) {
   if (message.type === "state") {
     state = message;
     retry = 500;
-    setStatus(true);
-    if (!drag) render();
+    element("offline").hidden = true;
     show("deck");
+    render();
   } else if (message.type === "live") {
     applyLive(message.buttons);
-  } else if (message.type === "saved") {
-    element("settings").close();
   } else if (message.type === "result") {
     pending.delete(message.requestID);
     mark(message.buttonID, message.ok ? "done" : "failed");
     if (!message.ok) toast(message.message || "Die Aktion ist fehlgeschlagen.");
-  } else if (message.type === "notice") {
-    toast(message.message);
   } else if (message.type === "unauthorized") {
     forget("Dieses Gerät ist nicht mehr gekoppelt.");
   }
@@ -95,9 +80,8 @@ function forget(reason) {
   token = null;
   state = null;
   localStorage.removeItem("padly.token");
-  if (element("sheet").open) element("sheet").close();
-  if (element("settings").open) element("settings").close();
   element("pair-error").textContent = reason;
+  element("offline").hidden = true;
   show("pairing");
   if (socket) socket.close();
 }
@@ -115,8 +99,12 @@ function mark(buttonID, kind) {
   }
 }
 
+function keyFor(buttonID) {
+  return element("grid").querySelector(`[data-id="${CSS.escape(buttonID)}"]`);
+}
+
 function decorate(buttonID) {
-  const key = element("grid").querySelector(`[data-id="${CSS.escape(buttonID)}"]`);
+  const key = keyFor(buttonID);
   if (!key) return;
   const kind = feedback.get(buttonID);
   for (const name of ["busy", "done", "failed"]) key.classList.toggle(name, kind === name);
@@ -136,18 +124,19 @@ function selectPage(id) {
   render();
 }
 
+function arrangement(page) {
+  if (!portrait.matches || page.columns <= page.rows) {
+    return { columns: page.columns, rows: page.rows };
+  }
+  return { columns: page.rows, rows: page.columns };
+}
+
 function render() {
+  if (!state) return;
   const page = currentPage();
   pageID = page.id;
-  if (state.editingLocked) editing = false;
 
-  const edit = element("edit");
-  edit.disabled = state.editingLocked;
-  edit.textContent = state.editingLocked ? "Gesperrt" : editing ? "Fertig" : "Bearbeiten";
-  edit.setAttribute("aria-pressed", String(editing));
-
-  element("plugins").hidden = !editing || state.plugins.length === 0;
-
+  element("tabs").hidden = state.pages.length < 2;
   element("tabs").replaceChildren(...state.pages.map((entry) => {
     const tab = document.createElement("button");
     tab.type = "button";
@@ -158,79 +147,26 @@ function render() {
     return tab;
   }));
 
+  const layout = arrangement(page);
+  const columns = layout.columns;
+  const last = Math.max(-1, ...page.buttons.map((entry) => entry.slot));
+  const rows = Math.max(1, Math.min(layout.rows, Math.ceil((last + 1) / columns)));
   const cells = [];
-  for (let slot = 0; slot < page.columns * page.rows; slot += 1) {
+  for (let slot = 0; slot < columns * rows; slot += 1) {
     const button = page.buttons.find((entry) => entry.slot === slot);
-    cells.push(button ? keyElement(button, slot) : slotElement(page, slot));
+    cells.push(button ? keyElement(button) : document.createElement("div"));
   }
   const grid = element("grid");
-  grid.classList.toggle("editing", editing);
-  grid.style.gridTemplateColumns = `repeat(${page.columns}, var(--side))`;
+  grid.style.gridTemplateColumns = `repeat(${columns}, minmax(0, 1fr))`;
+  grid.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
   grid.replaceChildren(...cells);
   for (const id of feedback.keys()) decorate(id);
-  element("empty").hidden = page.buttons.length > 0 || editing;
-  grid.hidden = page.buttons.length === 0 && !editing;
-  layout();
-}
-
-function layout() {
-  if (!state) return;
-  const page = currentPage();
-  const board = element("board");
-  const style = getComputedStyle(board);
-  const width = board.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-  const height = board.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
-  const gap = 8;
-  const byWidth = (width - gap * (page.columns - 1)) / page.columns;
-  const byHeight = (height - gap * (page.rows - 1)) / page.rows;
-  const side = Math.max(44, Math.floor(Math.min(byWidth, Math.max(byHeight, 56), 180)));
-  element("grid").style.setProperty("--side", `${side}px`);
-}
-
-function keyElement(button, slot) {
-  const key = document.createElement("button");
-  key.type = "button";
-  key.className = button.hint ? "key blocked" : "key";
-  key.dataset.id = button.id;
-  key.dataset.slot = slot;
-  key.style.setProperty("--color", colorHex(button.color));
-  key.setAttribute("aria-label", button.hint ? `${button.title}. ${button.hint}` : button.title || "Taste ohne Titel");
-
-  if (button.image) {
-    const image = document.createElement("img");
-    image.src = button.image;
-    image.alt = "";
-    key.append(image);
-  } else {
-    const icon = document.createElement("span");
-    icon.className = "icon";
-    icon.style.setProperty("--mask", mask(button.symbol));
-    key.append(icon);
-  }
-  const label = document.createElement("span");
-  label.className = "label";
-  label.textContent = button.title;
-  const note = document.createElement("span");
-  note.className = "mark";
-  note.textContent = button.hint ? "! Gesperrt" : "";
-  note.hidden = !button.hint;
-  key.append(label, note);
-
-  if (editing) {
-    key.onpointerdown = (event) => startDrag(event, button, key);
-    key.onclick = (event) => { if (event.detail === 0) openSheet(button); };
-  } else {
-    key.onclick = () => press(button);
-  }
-  return key;
-}
-
-function colorHex(id) {
-  return state.colors.find((color) => color.id === id)?.hex;
+  element("empty").hidden = page.buttons.length > 0;
+  grid.hidden = page.buttons.length === 0;
 }
 
 function mask(symbol) {
-  return `url("/symbols/${encodeURIComponent(symbol)}.png")`;
+  return `url("/icons/${encodeURIComponent(symbol)}.svg")`;
 }
 
 function applyLive(buttons) {
@@ -242,7 +178,7 @@ function applyLive(buttons) {
       if (!next) continue;
       button.title = next.title;
       button.symbol = next.symbol;
-      const key = element("grid").querySelector(`[data-id="${CSS.escape(button.id)}"]`);
+      const key = keyFor(button.id);
       if (!key) continue;
       key.querySelector(".label").textContent = next.title;
       key.querySelector(".icon")?.style.setProperty("--mask", mask(next.symbol));
@@ -251,70 +187,39 @@ function applyLive(buttons) {
   }
 }
 
-function renderFields() {
-  const plugin = state.plugins.find((entry) => entry.id === element("plugin-select").value);
-  if (!plugin) return;
-  element("fields").replaceChildren(...plugin.fields.flatMap((field) => {
-    const label = document.createElement("label");
-    label.textContent = field.title;
-    const value = plugin.values[field.key];
-    const input = document.createElement(field.type === "choice" ? "select" : "input");
-    input.id = `field-${field.key}`;
-    input.dataset.key = field.key;
-    input.dataset.type = field.type;
-    if (field.type === "toggle") {
-      input.type = "checkbox";
-      input.checked = value === true;
-      label.className = "toggle";
-      label.append(input);
-      return [label];
-    }
-    if (field.type === "choice") {
-      input.replaceChildren(...field.options.map((option) => new Option(option.title, option.value)));
-    } else if (field.type === "number") {
-      input.type = "number";
-      input.step = "any";
-      if (field.min !== undefined) input.min = field.min;
-      if (field.max !== undefined) input.max = field.max;
-    }
-    input.value = value;
-    label.htmlFor = input.id;
-    return [label, input];
-  }));
-}
+function keyElement(button) {
+  const key = document.createElement("button");
+  key.type = "button";
+  key.className = button.hint ? "key blocked" : "key";
+  key.dataset.id = button.id;
+  key.style.setProperty("--color", button.color);
+  key.style.setProperty("--text", button.textColor);
+  key.setAttribute("aria-label", button.hint ? `${button.title}. ${button.hint}` : button.title || "Taste ohne Titel");
 
-element("plugins").onclick = () => {
-  element("plugin-select").replaceChildren(...state.plugins.map((plugin) => new Option(plugin.name, plugin.id)));
-  renderFields();
-  element("settings").showModal();
-};
-element("plugin-select").onchange = renderFields;
-element("settings-cancel").onclick = () => element("settings").close();
-element("settings-form").onsubmit = (event) => {
-  event.preventDefault();
-  const values = {};
-  for (const input of element("fields").querySelectorAll("[data-key]")) {
-    if (input.dataset.type === "toggle") values[input.dataset.key] = input.checked;
-    else if (input.dataset.type === "number") values[input.dataset.key] = Number(input.value);
-    else values[input.dataset.key] = input.value;
+  const face = document.createElement("span");
+  face.className = "face";
+  if (button.image) {
+    const image = document.createElement("img");
+    image.src = button.image;
+    image.alt = "";
+    face.append(image);
+  } else {
+    const icon = document.createElement("span");
+    icon.className = "icon";
+    icon.style.setProperty("--mask", mask(button.symbol));
+    face.append(icon);
   }
-  send({ type: "edit", op: "pluginSettings", pluginID: element("plugin-select").value, values });
-};
-
-function slotElement(page, slot) {
-  if (!editing) {
-    const spacer = document.createElement("div");
-    spacer.className = "slot";
-    return spacer;
-  }
-  const add = document.createElement("button");
-  add.type = "button";
-  add.className = "slot";
-  add.dataset.slot = slot;
-  add.textContent = "+";
-  add.setAttribute("aria-label", `Taste auf Platz ${slot + 1} anlegen`);
-  add.onclick = () => send({ type: "edit", op: "add", pageID: page.id, slot });
-  return add;
+  const label = document.createElement("span");
+  label.className = "label";
+  label.textContent = button.title;
+  const note = document.createElement("span");
+  note.className = "mark";
+  note.textContent = button.hint ? "! Gesperrt" : "";
+  note.hidden = !button.hint;
+  face.append(label, note);
+  key.append(face);
+  key.onclick = () => press(button);
+  return key;
 }
 
 function press(button) {
@@ -330,97 +235,6 @@ function press(button) {
     if (navigator.vibrate) navigator.vibrate(15);
   }
 }
-
-function startDrag(event, button, key) {
-  event.preventDefault();
-  drag = { button, key, x: event.clientX, y: event.clientY, moved: false };
-  key.setPointerCapture(event.pointerId);
-  key.onpointermove = (move) => {
-    if (drag && Math.hypot(move.clientX - drag.x, move.clientY - drag.y) > 10) {
-      drag.moved = true;
-      key.classList.add("dragging");
-    }
-  };
-  key.onpointerup = (up) => {
-    const finished = drag;
-    drag = null;
-    key.classList.remove("dragging");
-    if (!finished) return;
-    if (!finished.moved) {
-      openSheet(button);
-      return;
-    }
-    const target = document.elementsFromPoint(up.clientX, up.clientY)
-      .map((node) => node.closest("[data-slot]"))
-      .find((node) => node && node !== key);
-    if (target) send({ type: "edit", op: "move", buttonID: button.id, slot: Number(target.dataset.slot) });
-    else render();
-  };
-  key.onpointercancel = () => {
-    drag = null;
-    render();
-  };
-}
-
-function openSheet(button) {
-  selected = button.id;
-  selectedColor = button.color;
-  element("title").value = button.title;
-  const names = state.symbols.includes(button.symbol) ? state.symbols : [...state.symbols, button.symbol];
-  element("symbol").replaceChildren(...names.map((name) => new Option(name, name)));
-  element("symbol").value = button.symbol;
-  element("delete").textContent = "Löschen";
-  renderSwatches();
-  element("sheet").showModal();
-}
-
-function renderSwatches() {
-  element("swatches").replaceChildren(...state.colors.map(({ id, title, hex }) => {
-    const swatch = document.createElement("button");
-    swatch.type = "button";
-    swatch.role = "radio";
-    swatch.style.setProperty("--color", hex);
-    swatch.setAttribute("aria-checked", String(id === selectedColor));
-    swatch.setAttribute("aria-label", title);
-    swatch.onclick = () => {
-      selectedColor = id;
-      renderSwatches();
-    };
-    return swatch;
-  }));
-}
-
-function closeSheetWith(message) {
-  if (send(message)) element("sheet").close();
-}
-
-element("sheet-form").onsubmit = (event) => {
-  event.preventDefault();
-  closeSheetWith({
-    type: "edit",
-    op: "update",
-    buttonID: selected,
-    title: element("title").value.slice(0, 40),
-    symbol: element("symbol").value,
-    color: selectedColor,
-  });
-};
-
-element("cancel").onclick = () => element("sheet").close();
-element("duplicate").onclick = () => closeSheetWith({ type: "edit", op: "duplicate", buttonID: selected });
-element("delete").onclick = () => {
-  const button = element("delete");
-  if (button.textContent === "Löschen") {
-    button.textContent = "Wirklich löschen";
-    return;
-  }
-  closeSheetWith({ type: "edit", op: "delete", buttonID: selected });
-};
-
-element("edit").onclick = () => {
-  editing = !editing;
-  render();
-};
 
 element("pair-form").onsubmit = async (event) => {
   event.preventDefault();
@@ -468,9 +282,16 @@ function defaultName() {
   return "Browser";
 }
 
+element("deck").addEventListener("pointerup", () => {
+  const root = document.documentElement;
+  if (matchMedia("(pointer: coarse)").matches && !document.fullscreenElement && root.requestFullscreen) {
+    root.requestFullscreen().catch(() => {});
+  }
+});
+
 let swipe = null;
 element("board").addEventListener("touchstart", (event) => {
-  swipe = editing || event.touches.length !== 1 ? null : { x: event.touches[0].clientX, y: event.touches[0].clientY };
+  swipe = event.touches.length !== 1 ? null : { x: event.touches[0].clientX, y: event.touches[0].clientY };
 }, { passive: true });
 element("board").addEventListener("touchend", (event) => {
   if (!swipe || !state) return;
@@ -483,7 +304,7 @@ element("board").addEventListener("touchend", (event) => {
   if (state.pages[index]) selectPage(state.pages[index].id);
 });
 
-new ResizeObserver(layout).observe(element("board"));
+portrait.addEventListener("change", render);
 
 setInterval(() => {
   if (!socket || socket.readyState !== WebSocket.OPEN) return;
@@ -497,7 +318,6 @@ document.addEventListener("visibilitychange", () => {
   else connect();
 });
 
-setStatus(false);
 if (token) {
   show("loading");
   connect();

@@ -1,33 +1,69 @@
 import Foundation
 
-enum ButtonColor: String, Codable, CaseIterable, Sendable {
-    case graphite, slate, petrol, pine, olive, bronze, brick, berry
+struct ButtonColor: Equatable, Hashable, Sendable, Codable {
+    let rawValue: String
+    let hex: UInt32
 
-    var hex: UInt32 {
-        switch self {
-        case .graphite: 0x34363A
-        case .slate: 0x46525E
-        case .petrol: 0x1C5661
-        case .pine: 0x285A41
-        case .olive: 0x555A24
-        case .bronze: 0x77531A
-        case .brick: 0x8F3A27
-        case .berry: 0x7C2C55
+    private init(_ name: String, _ hex: UInt32) {
+        rawValue = name
+        self.hex = hex
+    }
+
+    init(custom hex: UInt32) {
+        let value = hex & 0xffffff
+        self.init(String(format: "#%06x", value), value)
+    }
+
+    init?(rawValue: String) {
+        if let preset = Self.presets.first(where: { $0.color.rawValue == rawValue })?.color {
+            self = preset
+        } else if rawValue.count == 7, rawValue.hasPrefix("#"), let value = UInt32(rawValue.dropFirst(), radix: 16) {
+            self.init(custom: value)
+        } else {
+            return nil
         }
     }
 
-    var title: String {
-        switch self {
-        case .graphite: "Graphit"
-        case .slate: "Schiefer"
-        case .petrol: "Petrol"
-        case .pine: "Tanne"
-        case .olive: "Olive"
-        case .bronze: "Bronze"
-        case .brick: "Ziegel"
-        case .berry: "Beere"
+    init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        guard let color = ButtonColor(rawValue: try container.decode(String.self)) else {
+            throw DecodingError.dataCorruptedError(in: container, debugDescription: "Unbekannte Farbe")
         }
+        self = color
     }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
+    }
+
+    static let graphite = ButtonColor("graphite", 0x34363A)
+    static let slate = ButtonColor("slate", 0x46525E)
+    static let petrol = ButtonColor("petrol", 0x1C5661)
+    static let pine = ButtonColor("pine", 0x285A41)
+    static let olive = ButtonColor("olive", 0x555A24)
+    static let bronze = ButtonColor("bronze", 0x77531A)
+    static let brick = ButtonColor("brick", 0x8F3A27)
+    static let berry = ButtonColor("berry", 0x7C2C55)
+
+    static let presets: [(color: ButtonColor, title: String)] = [
+        (.graphite, "Graphit"), (.slate, "Schiefer"), (.petrol, "Petrol"), (.pine, "Tanne"),
+        (.olive, "Olive"), (.bronze, "Bronze"), (.brick, "Ziegel"), (.berry, "Beere")
+    ]
+
+    var isPreset: Bool { Self.presets.contains { $0.color == self } }
+
+    var luminance: Double {
+        let channels = [16, 8, 0].map { shift -> Double in
+            let value = Double((hex >> shift) & 0xff) / 255
+            return value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]
+    }
+
+    var textHex: UInt32 { luminance > 0.19 ? 0x111214 : 0xF4F4F2 }
+    var css: String { String(format: "#%06x", hex) }
+    var textCSS: String { String(format: "#%06x", textHex) }
 }
 
 enum KeyModifier: String, Codable, CaseIterable, Sendable {
@@ -228,20 +264,5 @@ struct GridPreset: Hashable, Identifiable, Sendable {
         GridPreset(columns: 4, rows: 3),
         GridPreset(columns: 5, rows: 4),
         GridPreset(columns: 6, rows: 4)
-    ]
-}
-
-enum SymbolCatalog {
-    static let names = [
-        "playpause.fill", "forward.fill", "backward.fill", "speaker.wave.3.fill", "speaker.wave.1.fill",
-        "speaker.slash.fill", "mic.fill", "mic.slash.fill", "video.fill", "video.slash.fill",
-        "lock.fill", "moon.fill", "display", "power", "keyboard",
-        "terminal", "hammer.fill", "chevron.left.forwardslash.chevron.right", "ladybug.fill", "play.fill",
-        "stop.fill", "arrow.clockwise", "square.and.arrow.down", "magnifyingglass", "doc.on.doc",
-        "doc.on.clipboard", "scissors", "arrow.uturn.backward", "arrow.left", "arrow.right",
-        "arrow.up", "arrow.down", "house.fill", "globe", "envelope.fill",
-        "message.fill", "calendar", "folder.fill", "music.note", "photo",
-        "camera.fill", "gearshape.fill", "star.fill", "bolt.fill", "lightbulb.fill",
-        "timer", "xmark", "rectangle.fill", "plus", "square.grid.2x2"
     ]
 }

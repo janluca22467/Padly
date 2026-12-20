@@ -145,14 +145,6 @@ final class ClientConnection {
                 let result = await service.press(buttonID: buttonID, requestID: requestID)
                 self?.send(result)
             }
-        case .edit(let command):
-            do {
-                try service.edit(command)
-                if case .pluginSettings = command { send(SimpleMessage(type: "saved")) }
-            } catch {
-                send(SimpleMessage(type: "notice", message: error.localizedDescription))
-                sendState()
-            }
         }
     }
 

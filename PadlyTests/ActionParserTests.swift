@@ -44,7 +44,7 @@ final class ActionParserTests: XCTestCase {
         let press = try ClientMessage.parse(Data(#"{"type":"press","buttonID":"\#(id)","requestID":"1","command":"whoami"}"#.utf8))
         XCTAssertEqual(press, .press(buttonID: id, requestID: "1"))
         XCTAssertThrowsError(try ClientMessage.parse(Data(#"{"type":"run","command":"whoami"}"#.utf8)))
-        XCTAssertThrowsError(try ClientMessage.parse(Data(#"{"type":"edit","op":"setAction","buttonID":"\#(id)"}"#.utf8)))
+        XCTAssertThrowsError(try ClientMessage.parse(Data(#"{"type":"edit","op":"delete","buttonID":"\#(id)"}"#.utf8)))
         XCTAssertThrowsError(try ClientMessage.parse(Data("[]".utf8)))
     }
 }

@@ -2,11 +2,15 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Padly">
 <meta name="color-scheme" content="light dark">
 <title>Padly</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/app-icon.png">
 <link rel="stylesheet" href="/style.css">
 <script src="/app.js" defer></script>
 </head>
@@ -29,54 +33,13 @@
 </main>
 
 <div id="deck" hidden>
-  <header>
-    <nav id="tabs" role="tablist" aria-label="Seiten"></nav>
-    <div class="tools">
-      <span id="status" role="status"></span>
-      <button id="plugins" type="button" hidden>Plugins</button>
-      <button id="edit" type="button" aria-pressed="false">Bearbeiten</button>
-    </div>
-  </header>
+  <nav id="tabs" role="tablist" aria-label="Seiten"></nav>
   <section id="board" aria-label="Tasten">
     <div id="grid"></div>
-    <p id="empty" hidden>Diese Seite ist leer. Lege Tasten am Mac an oder tippe auf „Bearbeiten“.</p>
+    <p id="empty" hidden>Diese Seite ist leer. Lege Tasten am Mac an.</p>
   </section>
+  <p id="offline" role="status" hidden>Keine Verbindung zum Mac</p>
   <p id="toast" role="alert" hidden></p>
 </div>
-
-<dialog id="sheet" aria-labelledby="sheet-title">
-  <form id="sheet-form" method="dialog">
-    <h2 id="sheet-title">Taste bearbeiten</h2>
-    <label for="title">Titel</label>
-    <input id="title" maxlength="40" autocomplete="off">
-    <label for="symbol">Symbol</label>
-    <select id="symbol"></select>
-    <fieldset>
-      <legend>Farbe</legend>
-      <div id="swatches"></div>
-    </fieldset>
-    <div class="row">
-      <button type="button" id="duplicate">Duplizieren</button>
-      <button type="button" id="delete" class="danger">Löschen</button>
-    </div>
-    <div class="row">
-      <button type="button" id="cancel">Abbrechen</button>
-      <button type="submit" class="primary">Sichern</button>
-    </div>
-  </form>
-</dialog>
-<dialog id="settings" aria-labelledby="settings-title">
-  <form id="settings-form" method="dialog">
-    <h2 id="settings-title">Plugin-Einstellungen</h2>
-    <label for="plugin-select">Plugin</label>
-    <select id="plugin-select"></select>
-    <div id="fields"></div>
-    <p class="hint">Dateien und Zugangsdaten änderst du am Mac.</p>
-    <div class="row">
-      <button type="button" id="settings-cancel">Schließen</button>
-      <button type="submit" class="primary">Sichern</button>
-    </div>
-  </form>
-</dialog>
 </body>
 </html>

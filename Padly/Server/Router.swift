@@ -4,12 +4,13 @@ import Foundation
 struct Router {
     let service: DeckService
     let asset: (String) -> Data?
-    let symbol: (String) -> Data?
+    let appIcon: () -> Data?
 
     private static let files = [
         "/": ("index.html", "text/html; charset=utf-8"),
         "/app.js": ("app.js", "text/javascript; charset=utf-8"),
-        "/style.css": ("style.css", "text/css; charset=utf-8")
+        "/style.css": ("style.css", "text/css; charset=utf-8"),
+        "/manifest.webmanifest": ("manifest.webmanifest", "application/manifest+json")
     ]
 
     private struct PairRequest: Decodable {
@@ -33,11 +34,13 @@ struct Router {
         if let (name, type) = Self.files[request.path], let data = asset(name) {
             return HTTPResponse(status: 200, headers: ["Content-Type": type], body: data)
         }
-        if request.path.hasPrefix("/symbols/"), request.path.hasSuffix(".png") {
-            let name = String(request.path.dropFirst("/symbols/".count).dropLast(".png".count))
-            if SymbolCatalog.names.contains(name) || service.plugins?.liveSymbols.contains(name) == true || service.store.config.pages.contains(where: { $0.buttons.contains { $0.symbol == name } }),
-               let data = symbol(name) {
-                return HTTPResponse(status: 200, headers: ["Content-Type": "image/png", "Cache-Control": "max-age=86400"], body: data)
+        if request.path == "/app-icon.png", let data = appIcon() {
+            return HTTPResponse(status: 200, headers: ["Content-Type": "image/png", "Cache-Control": "max-age=86400"], body: data)
+        }
+        if request.path.hasPrefix("/icons/"), request.path.hasSuffix(".svg") {
+            let name = String(request.path.dropFirst("/icons/".count).dropLast(".svg".count))
+            if ConfigValidator.isValidSymbol(name) {
+                return HTTPResponse(status: 200, headers: ["Content-Type": "image/svg+xml", "Cache-Control": "max-age=86400"], body: IconSet.svg(name))
             }
         }
         return .text(404, "Not Found")

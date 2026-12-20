@@ -10,6 +10,7 @@ final class PluginProcess {
         var restartDelays: [Duration] = [.seconds(1), .seconds(2), .seconds(5), .seconds(10)]
         var maximumCrashes = 5
         var crashWindow: TimeInterval = 300
+        var maximumMemoryBytes: UInt64 = 300_000_000
     }
 
     enum Status: Equatable {
@@ -120,12 +121,24 @@ final class PluginProcess {
             status = .running
             while !Task.isCancelled {
                 try await Task.sleep(for: timing.pingInterval)
+                if memoryFootprint() > timing.maximumMemoryBytes { return crashed(generation: current) }
                 _ = try await call("ping", params: .null, timeout: timing.ping)
             }
         } catch is CancellationError {
         } catch {
             crashed(generation: current)
         }
+    }
+
+    private func memoryFootprint() -> UInt64 {
+        guard let identifier = processIdentifier else { return 0 }
+        var usage = rusage_info_v4()
+        let status = withUnsafeMutablePointer(to: &usage) { pointer in
+            pointer.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) {
+                proc_pid_rusage(identifier, RUSAGE_INFO_V4, $0)
+            }
+        }
+        return status == 0 ? usage.ri_phys_footprint : 0
     }
 
     private func call(_ method: String, params: JSONValue, timeout: Duration) async throws -> JSONValue {

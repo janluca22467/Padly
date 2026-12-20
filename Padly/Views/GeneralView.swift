@@ -23,9 +23,6 @@ struct GeneralView: View {
                     Text(reason).foregroundStyle(Color.warning)
                 }
             }
-            Section("Browser") {
-                Toggle("Bearbeiten im Browser sperren", isOn: $model.editingLocked)
-            }
             Section("Berechtigungen") {
                 LabeledContent("Bedienungshilfen", value: model.hasAccessibility ? "Erteilt" : "Fehlt")
                 if !model.hasAccessibility {

@@ -149,7 +149,7 @@ final class PluginManager {
         })
     }
 
-    func updateSettings(_ id: String, _ changes: [String: JSONValue], fromBrowser: Bool) throws {
+    func updateSettings(_ id: String, _ changes: [String: JSONValue]) throws {
         guard let fields = plugin(id)?.manifest?.settings else { throw PluginError("Das Plugin hat keine Einstellungen.") }
         var plain = (try? JSONDecoder().decode([String: JSONValue].self, from: Data(contentsOf: settingsURL(id)))) ?? [:]
         var hidden = secretValues(id)
@@ -158,7 +158,6 @@ final class PluginManager {
             guard let field = fields.first(where: { $0.key == key }), field.accepts(value) else {
                 throw PluginError("Der Wert für „\(key)“ ist ungültig.")
             }
-            if fromBrowser && !field.editableInBrowser { throw PluginError("„\(field.title)“ lässt sich nur am Mac ändern.") }
             if field.isSecret {
                 hidden[key] = value
                 secretsChanged = true
@@ -199,12 +198,6 @@ final class PluginManager {
 
     func liveState(for reference: PluginReference) -> LiveState? {
         states[reference.pluginID]?[reference.actionID]
-    }
-
-    var liveSymbols: Set<String> {
-        let declared = plugins.compactMap(\.manifest).flatMap(\.actions).map(\.symbol)
-        let live = states.values.flatMap(\.values).compactMap(\.symbol)
-        return Set(declared + live)
     }
 
     func iconData(pluginID: String, actionID: String) -> Data? {

@@ -94,6 +94,15 @@ final class PluginWorkerTests: XCTestCase {
         }
     }
 
+    func testWorkerRunsSandboxed() async throws {
+        let process = try await install()
+        typealias Check = @convention(c) (Int32, UnsafePointer<CChar>?, Int32) -> Int32
+        let symbol = try XCTUnwrap(dlsym(UnsafeMutableRawPointer(bitPattern: -2), "sandbox_check"))
+        let check = unsafeBitCast(symbol, to: Check.self)
+        XCTAssertEqual(check(try XCTUnwrap(process.processIdentifier), nil, 0), 1)
+        XCTAssertEqual(check(ProcessInfo.processInfo.processIdentifier, nil, 0), 0)
+    }
+
     func testCrashedWorkerIsRestarted() async throws {
         let process = try await install()
         let first = try XCTUnwrap(process.processIdentifier)
@@ -125,14 +134,12 @@ final class PluginWorkerTests: XCTestCase {
         XCTAssertNotNil(manager.blockReason(for: reference("say")))
     }
 
-    func testSecretsStayOutOfFilesAndBrowser() async throws {
+    func testSecretsStayOutOfFiles() async throws {
         _ = try await install()
-        try manager.updateSettings("de.example.test", ["token": .string("geheim-123"), "name": .string("A")], fromBrowser: false)
+        try manager.updateSettings("de.example.test", ["token": .string("geheim-123"), "name": .string("A")])
         let stored = try String(contentsOf: directory.appending(path: "PluginData/de.example.test.json"), encoding: .utf8)
         XCTAssertFalse(stored.contains("geheim-123"))
         XCTAssertEqual(manager.settings("de.example.test")["token"], .string("geheim-123"))
-        XCTAssertThrowsError(try manager.updateSettings("de.example.test", ["token": .string("x")], fromBrowser: true))
-        XCTAssertNoThrow(try manager.updateSettings("de.example.test", ["name": .string("B")], fromBrowser: true))
     }
 
     func testTamperedInstallationIsNotStarted() async throws {

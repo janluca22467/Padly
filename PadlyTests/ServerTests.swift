@@ -14,23 +14,20 @@ private final class FakePerformer: ActionPerforming {
 @MainActor
 final class ServerTests: XCTestCase {
     private var directory = URL.temporaryDirectory
-    private var locked = false
     private var performer = FakePerformer()
     private var service: DeckService!
     private var server: WebServer!
 
     override func setUp() async throws {
         directory = URL.temporaryDirectory.appending(path: "PadlyServer-\(UUID().uuidString)")
-        locked = false
         performer = FakePerformer()
         service = DeckService(
             store: ConfigStore(directory: directory),
             registry: TokenRegistry(storage: MemoryStorage()),
             gate: PairingGate(makeCode: { "123456" }),
-            performer: performer,
-            isEditingLocked: { self.locked }
+            performer: performer
         )
-        let router = Router(service: service, asset: { Data($0.utf8) }, symbol: { _ in Data() })
+        let router = Router(service: service, asset: { Data($0.utf8) }, appIcon: { nil })
         server = WebServer(service: service, router: router)
     }
 
@@ -111,18 +108,13 @@ final class ServerTests: XCTestCase {
         XCTAssertTrue(performer.performed.isEmpty)
     }
 
-    func testMissingPermissionAndEditLock() async throws {
+    func testMissingPermission() async throws {
         performer.hasAccessibility = false
         let button = service.store.config.pages[0].buttons[0]
         let result = await service.press(buttonID: button.id, requestID: "r")
         XCTAssertFalse(result.ok)
         XCTAssertEqual(result.message, DeckService.accessibilityHint)
         XCTAssertTrue(performer.performed.isEmpty)
-
-        locked = true
-        XCTAssertThrowsError(try service.edit(.delete(buttonID: button.id)))
-        locked = false
-        XCTAssertNoThrow(try service.edit(.delete(buttonID: button.id)))
     }
 
     func testNetworkPolicy() {

@@ -21,6 +21,8 @@ xcodebuild -project Padly.xcodeproj -scheme Padly test
 2. Den sechsstelligen Code eingeben und dem Gerät einen Namen geben.
 3. Das Gerät erhält ein zufälliges Token und bleibt gekoppelt.
 
+Für echtes Vollbild auf iPhone und iPad in Safari „Teilen“ und „Zum Home-Bildschirm“ wählen und Padly von dort öffnen. Diese Web-App hat einen eigenen Speicher, deshalb ist einmal neu zu koppeln. Android, iPad und Desktop-Browser wechseln zusätzlich beim ersten Antippen ins Vollbild.
+
 Geräte lassen sich unter „Geräte“ entfernen. Das Token ist dann sofort ungültig und offene Verbindungen werden getrennt.
 
 ## Berechtigungen
@@ -35,16 +37,18 @@ Apps starten, Skripte und „Bildschirm aus“ funktionieren ohne Bedienungshilf
 
 ## Tasten und Seiten
 
-- Seiten haben ein eigenes Raster und eine Vorlage: Leer, Medien, Entwicklung, Präsentation.
+- Der Browser zeigt nur Seiten und Tasten. Angelegt und geändert wird ausschließlich am Mac.
+- Die Tasten füllen den ganzen Bildschirm. Im Hochformat werden Spalten und Zeilen getauscht.
+- Farben: acht Vorgaben oder eine eigene Farbe. Die Schrift wird je nach Helligkeit hell oder dunkel.
+- Symbole: eigener Symbolsatz, eigenes Bild oder bei „App starten“ automatisch das Symbol der App.
 - Aktionen: Tastenkürzel, App starten, Systemaktion, Skript, Mehrfachaktion mit Verzögerungen, Plugin-Aktion.
-- Aktionen werden ausschließlich am Mac festgelegt. Der Browser kann Titel, Symbol und Farbe ändern sowie Tasten anlegen, verschieben, duplizieren und löschen. Neue Tasten haben keine Aktion, Duplikate übernehmen die vorhandene.
-- „Bearbeiten im Browser sperren“ unter „Allgemein“ schaltet das Bearbeiten im Browser ab.
 
 Die Konfiguration liegt in `~/Library/Application Support/Padly/config.json`. Vor jedem Import entsteht eine Sicherung im Unterordner `Backups`. Eine beschädigte Datei wird umbenannt und nicht überschrieben.
 
 ## Sicherheitsmodell
 
 - Angenommen werden nur Verbindungen von Loopback und privaten IPv4-Netzen (10/8, 172.16/12, 192.168/16).
+- Der Browser kann nur Tasten auslösen. Es gibt keine Nachricht, die etwas verändert.
 - Der `Host`-Header muss eine solche Adresse, `localhost` oder ein `.local`-Name sein. Fremde `Origin`-Header werden abgelehnt.
 - Ohne gültiges Token wird nichts ausgeführt. Jede Nachricht prüft, ob das Gerät noch gekoppelt ist.
 - Pairing-Code: 5 Fehlversuche sperren die Adresse für 5 Minuten, 10 Fehlversuche insgesamt erneuern den Code und sperren alle für 1 Minute. Nach jeder Kopplung gibt es einen neuen Code.
@@ -56,7 +60,7 @@ Die Konfiguration liegt in `~/Library/Application Support/Padly/config.json`. Vo
 
 ## Abhängigkeiten
 
-Keine Drittanbieter. Verwendet werden Network, JavaScriptCore, CryptoKit, Security, Compression, CoreImage und UserNotifications aus macOS.
+Keine Drittanbieter. Die Symbole in `IconSet.swift` sind selbst gezeichnet. Verwendet werden Network, JavaScriptCore, CryptoKit, Security, Compression, CoreImage und UserNotifications aus macOS.
 
 ## Plugins
 
@@ -66,14 +70,27 @@ Ein Plugin ist ein ZIP-Archiv mit der Endung `.padplug`:
 manifest.json
 plugin.js
 assets/        optional, PNG-Icons
+signature.json Ed25519-Signatur über manifest.json
 ui/            optional, wird nicht ausgeführt
 ```
 
-Das Beispiel liegt in `Examples/uhr`. Paket bauen (berechnet die Prüfsummen):
+Das Beispiel liegt in `Examples/uhr`. Paket bauen, Prüfsummen berechnen und signieren:
 
 ```bash
-python3 Examples/build-plugin.py Examples/uhr Examples/Uhr.padplug
+swift tools/plugin.swift build Examples/uhr Examples/Uhr.padplug
 ```
+
+### Bibliothek
+
+„Plugins“ und „Bibliothek“ lädt das Verzeichnis aus [janluca22467/padly-plugins](https://github.com/janluca22467/padly-plugins). Das Repository muss dafür öffentlich sein.
+
+### Signatur
+
+`signature.json` enthält den öffentlichen Schlüssel und die Signatur über `manifest.json`, das wiederum die Prüfsumme jeder Datei nennt. Eine falsche Signatur wird immer abgelehnt. Aus der Bibliothek und aus dem Internet geladene Dateien installiert Padly nur, wenn sie mit dem eingebauten Schlüssel signiert sind. Lokale Pakete ohne oder mit fremder Signatur sind nach Hinweis möglich. Der private Schlüssel liegt im Schlüsselbund unter `de.janluca.padly.signing`. Geht er verloren, muss ein neuer öffentlicher Schlüssel in `PluginTrust.swift` eingetragen werden.
+
+### Sandbox
+
+Der Worker sperrt sich vor dem Start des Plugin-Codes selbst ein (`sandbox_init`): kein Netz, keine Unterprozesse, keine Nutzerdateien. Gelingt das nicht, startet er nicht. Braucht ein Worker mehr als 300 MB Speicher, wird er neu gestartet. `sandbox_init` ist von Apple als veraltet markiert.
 
 ### Lebenszyklus
 
@@ -84,7 +101,7 @@ python3 Examples/build-plugin.py Examples/uhr Examples/Uhr.padplug
 5. Alle 5 Sekunden folgt `ping`. Antwortet der Worker nicht oder stürzt er ab, wird er beendet und mit wachsender Pause neu gestartet. Nach 5 Abstürzen in 5 Minuten bleibt das Plugin angehalten.
 6. Ausschalten beendet den Prozess. Entfernen löscht Dateien, Einstellungen und Geheimnisse.
 
-Weichen installierte Dateien von den bestätigten ab, wird das Plugin nicht gestartet. Die Prüfsummen belegen nur Unversehrtheit, nicht den Urheber. Eine Signaturprüfung gibt es noch nicht.
+Weichen installierte Dateien von den bestätigten ab, wird das Plugin nicht gestartet.
 
 ### Manifest
 
@@ -101,7 +118,7 @@ Weichen installierte Dateien von den bestätigten ab, wird das Plugin nicht gest
 | `settings` | nein | Felder der Einstellungen |
 | `files` | ja | `{ "pfad": "sha256" }` für jede Datei außer `manifest.json` |
 
-Felder: `key`, `type` (`text`, `number`, `choice`, `toggle`, `file`), `title`, `default`, `options` (`value`, `title`), `min`, `max`, `secret`. `secret` und `file` sind nur in `settings` erlaubt. Geheimnisse liegen im Schlüsselbund, alles andere in `Application Support/Padly/PluginData`. Beide Arten sowie Dateipfade lassen sich nur am Mac ändern, nie im Browser.
+Felder: `key`, `type` (`text`, `number`, `choice`, `toggle`, `file`), `title`, `default`, `options` (`value`, `title`), `min`, `max`, `secret`. `secret` und `file` sind nur in `settings` erlaubt. Geheimnisse liegen im Schlüsselbund, alles andere in `Application Support/Padly/PluginData`. Einstellungen ändert man am Mac.
 
 Grenzen des Pakets: 5 MB, entpackt 8 MB, 200 Dateien, keine Verknüpfungen, keine verschlüsselten Einträge.
 
@@ -157,5 +174,4 @@ Der Host prüft jedes Recht selbst und erlaubt höchstens 30 Aufrufe in 10 Sekun
 ## Bekannte Grenzen
 
 - Globale Kurzbefehle, die macOS selbst abfängt (z. B. ⌘Leertaste), lassen sich nicht aufnehmen.
-- Symbole werden am Mac gerendert und als Bild an den Browser geschickt.
-- Speicherverbrauch eines Plugin-Workers ist nicht begrenzt, und der Worker selbst läuft ohne Sandbox. Die Trennung beruht darauf, dass JavaScriptCore ohne Ein- und Ausgabe läuft.
+- App-Symbole bei „App starten“ gehören den jeweiligen Herstellern und werden nur an gekoppelte Geräte geschickt.

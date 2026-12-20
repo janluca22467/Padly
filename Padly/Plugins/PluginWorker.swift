@@ -15,6 +15,7 @@ final class PluginWorker: @unchecked Sendable {
     static func run() -> Never {
         signal(SIGPIPE, SIG_IGN)
         let worker = PluginWorker()
+        guard WorkerSandbox.enter() else { exit(2) }
         let reader = Thread {
             while true {
                 let data = FileHandle.standardInput.availableData

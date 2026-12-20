@@ -36,7 +36,6 @@ struct PluginField: Codable, Equatable, Sendable, Identifiable {
 
     var id: String { key }
     var isSecret: Bool { secret == true }
-    var editableInBrowser: Bool { !isSecret && type != .file }
 
     var fallback: JSONValue {
         if let value = `default`, accepts(value) { return value }

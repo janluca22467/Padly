@@ -1,3 +1,4 @@
+import CryptoKit
 import XCTest
 @testable import Padly
 
@@ -49,9 +50,44 @@ final class PluginPackageTests: XCTestCase {
         XCTAssertThrowsError(try ZipArchive.read(broken))
     }
 
+    private func signed(_ key: Curve25519.Signing.PrivateKey) throws -> [String: Data] {
+        var files = try TestPlugin.files(code: "padly.register({});")
+        let envelope = [
+            "publicKey": key.publicKey.rawRepresentation.base64EncodedString(),
+            "signature": try key.signature(for: XCTUnwrap(files["manifest.json"])).base64EncodedString()
+        ]
+        files[PluginTrust.fileName] = try JSONEncoder().encode(envelope)
+        return files
+    }
+
+    func testSignatureIsChecked() throws {
+        let key = Curve25519.Signing.PrivateKey()
+        let trusted: Set<String> = [key.publicKey.rawRepresentation.base64EncodedString()]
+        var files = try signed(key)
+        XCTAssertEqual(try PluginPackage.load(files: files, appVersion: "1.0", trustedKeys: trusted).signature, .trusted)
+        guard case .unknown = try load(files).signature else { return XCTFail("unbekannt erwartet") }
+        files["manifest.json"]?.append(Data(" ".utf8))
+        XCTAssertThrowsError(try load(files))
+    }
+
+    func testLibraryRequiresTrustedSignatureAndMatchingHash() throws {
+        let key = Curve25519.Signing.PrivateKey()
+        let trusted: Set<String> = [key.publicKey.rawRepresentation.base64EncodedString()]
+        let data = TestPlugin.zip(try signed(key))
+        var entry = LibraryEntry(id: "de.example.test", name: "Test", version: "1.0.0", description: "", package: "packages/test.padplug", sha256: PluginPackage.sha256(data))
+        XCTAssertNoThrow(try PluginLibrary.verify(data, entry: entry, appVersion: "1.0", trustedKeys: trusted))
+        XCTAssertThrowsError(try PluginLibrary.verify(data, entry: entry, appVersion: "1.0"))
+        let unsigned = TestPlugin.zip(try TestPlugin.files(code: "1"))
+        entry.sha256 = PluginPackage.sha256(unsigned)
+        XCTAssertThrowsError(try PluginLibrary.verify(unsigned, entry: entry, appVersion: "1.0", trustedKeys: trusted))
+        entry.sha256 = String(repeating: "0", count: 64)
+        XCTAssertThrowsError(try PluginLibrary.verify(data, entry: entry, appVersion: "1.0", trustedKeys: trusted))
+    }
+
     func testShippedExampleIsValid() throws {
         let url = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appending(path: "Examples/Uhr.padplug")
         let package = try PluginPackage.open(url, appVersion: "1.0")
         XCTAssertEqual(package.manifest.id, "de.jan-luca.uhr")
+        XCTAssertEqual(package.signature, .trusted)
     }
 }

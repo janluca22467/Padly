@@ -5,6 +5,7 @@ struct PluginsView: View {
     let model: AppModel
     @State private var selection: String?
     @State private var choosing = false
+    @State private var browsing = false
     @State private var candidate: Candidate?
     @State private var pluginToRemove: String?
     @State private var message: String?
@@ -24,6 +25,7 @@ struct PluginsView: View {
                 List(manager.plugins, selection: $selection) { plugin in
                     Text(plugin.manifest?.name ?? plugin.id).tag(plugin.id)
                 }
+                Button("Bibliothek…") { browsing = true }
                 Button("Plugin importieren…") { choosing = true }
                 if let message = message ?? manager.lastError { Text(message).foregroundStyle(Color.warning).font(.callout) }
             }
@@ -36,6 +38,14 @@ struct PluginsView: View {
             if case .success(let url) = result { inspect(url) }
         }
         .onAppear(perform: openPending)
+        .sheet(isPresented: $browsing) {
+            LibraryView(manager: manager) { package, url in
+                browsing = false
+                Task { candidate = Candidate(package: package, url: url, downloaded: true) }
+            } close: {
+                browsing = false
+            }
+        }
         .onChange(of: model.pendingPluginURL) { openPending() }
         .sheet(item: $candidate) { PluginApprovalView(candidate: $0, existing: manager.plugin($0.package.manifest.id)?.manifest?.version, approve: install) { candidate = nil } }
         .confirmationDialog("Plugin samt Einstellungen und Geheimnissen entfernen?", isPresented: Binding(get: { pluginToRemove != nil }, set: { if !$0 { pluginToRemove = nil } }), presenting: pluginToRemove) { id in
@@ -82,7 +92,7 @@ struct PluginsView: View {
                     Section("Einstellungen") {
                         SchemaForm(fields: fields, values: manager.settings(plugin.id)) { key, value in
                             do {
-                                try manager.updateSettings(plugin.id, [key: value], fromBrowser: false)
+                                try manager.updateSettings(plugin.id, [key: value])
                                 message = nil
                             } catch {
                                 message = error.localizedDescription
@@ -152,6 +162,21 @@ struct PluginApprovalView: View {
 
     private var manifest: PluginManifest { candidate.package.manifest }
 
+    private var blocked: Bool { candidate.downloaded && candidate.package.signature != .trusted }
+
+    private var trust: String {
+        switch candidate.package.signature {
+        case .trusted:
+            "Signiert mit dem Schlüssel der Padly-Bibliothek."
+        case .unknown(let fingerprint):
+            "Signiert mit einem unbekannten Schlüssel (\(fingerprint))." + (blocked ? " Geladene Plugins mit unbekanntem Schlüssel werden nicht installiert." : "")
+        case .unsigned:
+            blocked
+                ? "Diese Datei wurde aus dem Internet geladen und ist nicht signiert. Sie wird nicht installiert."
+                : "Lokales Paket ohne Signatur. Geprüft ist nur, dass der Inhalt zu den Prüfsummen passt."
+        }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("„\(manifest.name)“ \(manifest.version) installieren?").font(.title2.weight(.semibold))
@@ -160,7 +185,7 @@ struct PluginApprovalView: View {
                 GridRow { Text("ID").foregroundStyle(.secondary); Text(manifest.id) }
                 GridRow { Text("Autor laut Paket").foregroundStyle(.secondary); Text(manifest.author ?? "Nicht angegeben") }
                 GridRow { Text("Herkunft laut Paket").foregroundStyle(.secondary); Text(manifest.origin ?? "Nicht angegeben") }
-                GridRow { Text("Datei").foregroundStyle(.secondary); Text(candidate.url.path(percentEncoded: false)).lineLimit(2).truncationMode(.middle) }
+                GridRow { Text("Quelle").foregroundStyle(.secondary); Text(candidate.url.isFileURL ? candidate.url.path(percentEncoded: false) : candidate.url.absoluteString).lineLimit(2).truncationMode(.middle) }
             }
             Divider()
             Text("Verlangte Rechte").font(.headline)
@@ -170,15 +195,14 @@ struct PluginApprovalView: View {
                 Text("Server: " + hosts.joined(separator: ", "))
             }
             Divider()
-            Text(candidate.downloaded
-                 ? "Diese Datei wurde aus dem Internet geladen. Sie ist nicht signiert. Geprüft ist nur, dass der Inhalt zu den Prüfsummen im Paket passt, nicht wer ihn erstellt hat."
-                 : "Das Paket ist nicht signiert. Geprüft ist nur, dass der Inhalt zu den Prüfsummen passt.")
-                .foregroundStyle(candidate.downloaded ? Color.warning : .secondary)
+            Text(trust)
+                .foregroundStyle(blocked || candidate.downloaded && candidate.package.signature != .trusted ? Color.warning : .secondary)
                 .fixedSize(horizontal: false, vertical: true)
             HStack {
                 Spacer()
                 Button("Abbrechen", role: .cancel, action: cancel).keyboardShortcut(.cancelAction)
                 Button("Installieren") { approve(candidate) }
+                    .disabled(blocked)
             }
         }
         .padding(24)

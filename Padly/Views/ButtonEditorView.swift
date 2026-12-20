@@ -14,13 +14,22 @@ struct ButtonEditorView: View {
         Form {
             TextField("Titel", text: binding(\.title) { String($0.prefix(ConfigValidator.maximumTitleLength)) })
             Picker("Farbe", selection: binding(\.color)) {
-                ForEach(ButtonColor.allCases, id: \.self) { color in
-                    Text(color.title).tag(color)
+                ForEach(ButtonColor.presets, id: \.color) { preset in
+                    Text(preset.title).tag(preset.color)
+                }
+                if !button.color.isPreset {
+                    Text("Eigene").tag(button.color)
                 }
             }
+            ColorPicker("Eigene Farbe", selection: customColor, supportsOpacity: false)
             Picker("Symbol", selection: binding(\.symbol)) {
                 ForEach(symbols, id: \.self) { name in
-                    Label(name, systemImage: name).tag(name)
+                    Label {
+                        Text(IconSet.title(name))
+                    } icon: {
+                        Image(nsImage: IconSet.image(name, side: 16))
+                    }
+                    .tag(name)
                 }
             }
             LabeledContent("Eigenes Bild") {
@@ -46,7 +55,16 @@ struct ButtonEditorView: View {
     }
 
     private var symbols: [String] {
-        SymbolCatalog.names.contains(button.symbol) ? SymbolCatalog.names : SymbolCatalog.names + [button.symbol]
+        IconSet.names.contains(button.symbol) ? IconSet.names : IconSet.names + [button.symbol]
+    }
+
+    private var customColor: Binding<Color> {
+        Binding(get: { Color(hex: button.color.hex) }, set: { value in
+            guard let color = NSColor(value).usingColorSpace(.sRGB) else { return }
+            let parts = [color.redComponent, color.greenComponent, color.blueComponent].map { UInt32(max(0, min(1, $0)) * 255 + 0.5) }
+            let next = ButtonColor(custom: parts[0] << 16 | parts[1] << 8 | parts[2])
+            if next.hex != button.color.hex { update { $0.color = next } }
+        })
     }
 
     private func update(_ change: (inout DeckButton) -> Void) {

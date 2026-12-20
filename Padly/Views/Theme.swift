@@ -15,7 +15,6 @@ extension Color {
 
     static let accentMark = adaptive(light: 0x8E1F55, dark: 0xF08DB8)
     static let warning = adaptive(light: 0x8A3B00, dark: 0xF2A65A)
-    static let keyText = Color(hex: 0xF4F4F2)
 }
 
 struct KeyFace: View {
@@ -32,16 +31,16 @@ struct KeyFace: View {
         }
         .padding(6)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .foregroundStyle(Color.keyText)
+        .foregroundStyle(Color(hex: button.color.textHex))
         .background(Color(hex: button.color.hex), in: RoundedRectangle(cornerRadius: 6))
     }
 
     @ViewBuilder
     private var icon: some View {
-        if let data = button.imageData, let image = NSImage(data: data) {
+        if let data = button.imageData ?? appIcon(button.action), let image = NSImage(data: data) {
             Image(nsImage: image).resizable().scaledToFit()
         } else {
-            Image(systemName: button.symbol).resizable().scaledToFit()
+            Image(nsImage: IconSet.image(button.symbol, side: 52)).renderingMode(.template).resizable().scaledToFit()
         }
     }
 }

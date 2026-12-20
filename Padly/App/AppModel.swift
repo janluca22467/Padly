@@ -19,13 +19,6 @@ final class AppModel {
     var pendingPluginURL: URL?
     var selectedTab = "keys"
 
-    var editingLocked: Bool {
-        didSet {
-            defaults.set(editingLocked, forKey: "editingLocked")
-            server?.broadcastState()
-        }
-    }
-
     var port: Int {
         didSet { defaults.set(port, forKey: "port") }
     }
@@ -50,7 +43,6 @@ final class AppModel {
             system: MacSystemAccess(),
             secrets: { id in testing ? MemoryStorage() as SecretStorage : KeychainStorage(account: "plugin.\(id)") }
         )
-        editingLocked = defaults.bool(forKey: "editingLocked")
         let saved = defaults.integer(forKey: "port")
         port = (1024...65535).contains(saved) ? saved : Self.defaultPort
         hasFinishedOnboarding = defaults.bool(forKey: "onboarded")
@@ -62,10 +54,8 @@ final class AppModel {
     }
 
     func start() {
-        let service = DeckService(store: store, registry: registry, gate: gate, performer: ActionRunner(plugins: plugins), plugins: plugins) { [weak self] in
-            self?.editingLocked ?? true
-        }
-        let router = Router(service: service, asset: Assets.data, symbol: SymbolRenderer.png)
+        let service = DeckService(store: store, registry: registry, gate: gate, performer: ActionRunner(plugins: plugins), plugins: plugins)
+        let router = Router(service: service, asset: Assets.data, appIcon: AppIcons.own)
         let server = WebServer(service: service, router: router)
         server.onStatusChange = { [weak self] status in
             self?.serverStatus = status

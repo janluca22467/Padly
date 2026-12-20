@@ -1,0 +1,79 @@
+import SwiftUI
+
+struct LibraryView: View {
+    let manager: PluginManager
+    let choose: (PluginPackage, URL) -> Void
+    let close: () -> Void
+    @State private var entries: [LibraryEntry]?
+    @State private var message: String?
+    @State private var loading: String?
+    private let library = PluginLibrary()
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Plugin-Bibliothek").font(.title2.weight(.semibold))
+            if let entries {
+                if entries.isEmpty {
+                    Text("Die Bibliothek ist noch leer.").foregroundStyle(.secondary)
+                }
+                List(entries) { entry in
+                    HStack {
+                        VStack(alignment: .leading) {
+                            Text("\(entry.name) \(entry.version)")
+                            Text(entry.description).font(.callout).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Button(action(for: entry)) { load(entry) }
+                            .disabled(loading != nil || !isNewer(entry))
+                    }
+                }
+            } else if message == nil {
+                ProgressView("Verzeichnis wird geladen")
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            if let message { Text(message).foregroundStyle(Color.warning) }
+            Spacer(minLength: 0)
+            HStack {
+                Spacer()
+                Button("Schließen", action: close).keyboardShortcut(.cancelAction)
+            }
+        }
+        .padding(20)
+        .frame(width: 520, height: 420)
+        .task {
+            do {
+                entries = try await library.entries()
+            } catch {
+                message = error.localizedDescription
+            }
+        }
+    }
+
+    private func installed(_ entry: LibraryEntry) -> String? {
+        manager.plugin(entry.id)?.manifest?.version
+    }
+
+    private func isNewer(_ entry: LibraryEntry) -> Bool {
+        installed(entry).map { ManifestValidator.isNewer(entry.version, than: $0) } ?? true
+    }
+
+    private func action(for entry: LibraryEntry) -> String {
+        if loading == entry.id { return "Lädt…" }
+        if installed(entry) == nil { return "Installieren…" }
+        return isNewer(entry) ? "Aktualisieren…" : "Installiert"
+    }
+
+    private func load(_ entry: LibraryEntry) {
+        loading = entry.id
+        message = nil
+        Task {
+            do {
+                let package = try await library.package(for: entry, appVersion: manager.appVersion)
+                choose(package, library.base.appending(path: entry.package))
+            } catch {
+                message = error.localizedDescription
+            }
+            loading = nil
+        }
+    }
+}
