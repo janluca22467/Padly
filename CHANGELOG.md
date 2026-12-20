@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.1
+
+### Geändert
+- Die Tasten füllen den Bildschirm weiter aus, werden aber nicht mehr übermäßig in die Breite oder Höhe gezogen.
+
 ## 1.3
 
 ### Neu

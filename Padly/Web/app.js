@@ -220,8 +220,10 @@ function layout(next) {
   const unit = Math.min(width / shape.columns, height / shape.rows);
   const gap = Math.round(Math.min(Math.max(unit * 0.09, 6), 18));
   const pad = Math.round(Math.min(Math.max(unit * 0.1, 8), 20));
-  const keyWidth = Math.floor(Math.max(44, (width - pad * 2 - gap * (shape.columns - 1)) / shape.columns));
-  const keyHeight = Math.floor(Math.max(44, (height - pad * 2 - gap * (shape.rows - 1)) / shape.rows));
+  const roomWidth = Math.floor(Math.max(44, (width - pad * 2 - gap * (shape.columns - 1)) / shape.columns));
+  const roomHeight = Math.floor(Math.max(44, (height - pad * 2 - gap * (shape.rows - 1)) / shape.rows));
+  const keyWidth = Math.min(roomWidth, Math.round(roomHeight * 1.2));
+  const keyHeight = Math.min(roomHeight, Math.round(roomWidth * 1.2));
   const chassis = element("chassis").style;
   chassis.setProperty("--kw", `${keyWidth}px`);
   chassis.setProperty("--kh", `${keyHeight}px`);
