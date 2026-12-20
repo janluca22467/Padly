@@ -95,7 +95,7 @@ struct ActionEditorView: View {
                 Divider()
                 ForEach(model.store.config.pages) { Text($0.name).tag(PageTarget?.some(.page($0.id))) }
             }
-            Text("Die Reihenfolge von „Nächste“ und „Vorherige“ folgt der Seitenliste links. Ziehe Seiten dort, um sie umzusortieren.")
+            Text("Die Reihenfolge von „Nächste“ und „Vorherige“ folgt der Seitenliste links. Ziehe Seiten dort, um sie umzusortieren. Auf der ersten und letzten Seite tun sie nichts.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         case .sequence:

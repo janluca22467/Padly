@@ -369,14 +369,16 @@ function tap() {
 }
 
 function go(target) {
-  if (!state || state.pages.length === 0) return;
+  if (!state || state.pages.length === 0) return false;
   const index = state.pages.findIndex((page) => page.id === pageID);
   const count = state.pages.length;
   let next;
-  if (target === "next") next = state.pages[(index + 1) % count];
-  else if (target === "previous") next = state.pages[(index - 1 + count) % count];
+  if (target === "next") next = state.pages[Math.min(index + 1, count - 1)];
+  else if (target === "previous") next = state.pages[Math.max(index - 1, 0)];
   else next = state.pages.find((page) => page.id.toLowerCase() === target.toLowerCase());
-  if (next && next.id !== pageID) selectPage(next.id);
+  if (!next || next.id === pageID) return false;
+  selectPage(next.id);
+  return true;
 }
 
 function press(button) {
@@ -385,11 +387,11 @@ function press(button) {
     return;
   }
   if (feedback.get(button.id) === "busy") return;
-  tap();
   if (button.page) {
-    go(button.page);
+    if (go(button.page)) tap();
     return;
   }
+  tap();
   const requestID = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   if (send({ type: "press", buttonID: button.id, requestID })) {
     pending.set(requestID, button.id);
