@@ -29,7 +29,7 @@ let root = URL(filePath: manager.currentDirectoryPath, directoryHint: .isDirecto
 let work = URL.temporaryDirectory.appending(path: "padly-release-\(UUID().uuidString)", directoryHint: .isDirectory)
 defer { try? manager.removeItem(at: work) }
 
-try run("/usr/bin/xcodebuild", ["-quiet", "-project", root.appending(path: "Padly.xcodeproj").path, "-scheme", "Padly", "-configuration", "Release", "-derivedDataPath", work.path, "clean", "build"])
+try run("/usr/bin/xcodebuild", ["-quiet", "-project", root.appending(path: "Padly.xcodeproj").path, "-scheme", "Padly", "-configuration", "Release", "-derivedDataPath", work.path, "OTHER_SWIFT_FLAGS=$(inherited) -file-prefix-map \"\(root.path)=Padly\"", "DEPLOYMENT_POSTPROCESSING=YES", "STRIP_INSTALLED_PRODUCT=YES", "STRIP_STYLE=all", "clean", "build"])
 let app = work.appending(path: "Build/Products/Release/Padly.app")
 guard let info = NSDictionary(contentsOf: app.appending(path: "Contents/Info.plist")), let version = info["CFBundleShortVersionString"] as? String else { fail("Die Version ließ sich nicht lesen.") }
 
@@ -37,7 +37,7 @@ let target = root.appending(path: "dist/release", directoryHint: .isDirectory)
 try manager.createDirectory(at: target, withIntermediateDirectories: true)
 let archive = target.appending(path: "Padly-\(version).zip")
 try? manager.removeItem(at: archive)
-try run("/usr/bin/ditto", ["-c", "-k", "--keepParent", app.path, archive.path])
+try run("/usr/bin/ditto", ["-c", "-k", "--norsrc", "--noextattr", "--keepParent", app.path, archive.path])
 
 let digest = SHA256.hash(data: try Data(contentsOf: archive)).map { String(format: "%02x", $0) }.joined()
 let signature = try signingKey().signature(for: Data("padly-app\n\(version)\n\(digest)".utf8)).base64EncodedString()
