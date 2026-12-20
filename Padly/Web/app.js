@@ -185,11 +185,27 @@ function render() {
   layout(shape);
 }
 
-function layout(shape) {
-  const root = element("chassis").style;
-  root.setProperty("--columns", String(shape.columns));
-  root.setProperty("--rows", String(shape.rows));
+let shape = { columns: 4, rows: 3 };
+
+function layout(next) {
+  if (next) shape = next;
+  const board = element("board");
+  const style = getComputedStyle(board);
+  const rect = board.getBoundingClientRect();
+  const width = rect.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+  const height = rect.height - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+  if (width <= 0 || height <= 0) return;
+  const key = Math.floor(Math.max(44, Math.min(180, width / (shape.columns * 1.14 + 0.18), height / (shape.rows * 1.14 + 0.18))));
+  const chassis = element("chassis").style;
+  chassis.setProperty("--key", `${key}px`);
+  chassis.setProperty("--gap", `${Math.round(key * 0.14)}px`);
+  chassis.setProperty("--pad", `${Math.round(key * 0.16)}px`);
+  chassis.setProperty("--columns", String(shape.columns));
 }
+
+new ResizeObserver(() => layout()).observe(element("board"));
+addEventListener("orientationchange", () => setTimeout(() => layout(), 250));
+visualViewport?.addEventListener("resize", () => layout());
 
 function mask(symbol) {
   return `url("/icons/${encodeURIComponent(symbol)}.svg")`;

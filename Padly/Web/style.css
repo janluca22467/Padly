@@ -182,14 +182,7 @@ input {
 
 @keyframes blink { 50% { opacity: .25; } }
 
-@property --key {
-  syntax: "<length>";
-  inherits: true;
-  initial-value: 80px;
-}
-
 #board {
-  container-type: size;
   flex: 1;
   min-height: 0;
   min-width: 0;
@@ -200,9 +193,6 @@ input {
 }
 
 #chassis {
-  --key: max(44px, min(180px, 100cqw / (var(--columns, 4) * 1.14 + 0.18), 100cqh / (var(--rows, 3) * 1.14 + 0.18)));
-  --gap: calc(var(--key) * .14);
-  --pad: calc(var(--key) * .16);
   display: grid;
   place-items: center;
   padding: var(--pad, 14px);
