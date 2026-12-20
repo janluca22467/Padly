@@ -147,6 +147,18 @@ final class ServerTests: XCTestCase {
         XCTAssertThrowsError(try service.store.apply { $0.sound = SoundSettings(enabled: true, sound: .tick, volume: 3) })
     }
 
+    func testPageActionsRoundTripAndPointAtExistingPages() throws {
+        for target in [PageTarget.next, .previous, .page(UUID())] {
+            let data = try JSONEncoder().encode(ButtonAction.page(target))
+            XCTAssertEqual(try JSONDecoder().decode(ButtonAction.self, from: data), .page(target))
+        }
+        let existing = service.store.config.pages[0].id
+        XCTAssertNil(service.hint(for: .page(.page(existing))))
+        XCTAssertEqual(service.hint(for: .page(.page(UUID()))), DeckService.pageHint)
+        XCTAssertEqual(service.pageTarget(.page(.next)), "next")
+        XCTAssertThrowsError(try ConfigValidator.validate(.sequence([SequenceStep(action: .page(.next), delayMilliseconds: 0)]), insideSequence: false))
+    }
+
     func testForbiddenPluginTargets() {
         for address in [[127, 0, 0, 1], [0, 0, 0, 0], [169, 254, 169, 254], [224, 0, 0, 1], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff, 127, 0, 0, 1], [0xfe, 0x80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]] as [[UInt8]] {
             XCTAssertTrue(NetworkPolicy.isForbiddenTarget(address), "\(address)")

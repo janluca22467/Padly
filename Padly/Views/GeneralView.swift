@@ -23,6 +23,16 @@ struct GeneralView: View {
                     Text(reason).foregroundStyle(Color.warning)
                 }
             }
+            Section("Im Browser") {
+                Toggle("Seiten oben als Reiter", isOn: Binding(get: { model.store.config.showTabs ?? true }, set: { value in
+                    model.edit { $0.showTabs = value }
+                }))
+                Text(model.store.config.showTabs ?? true
+                     ? "Die Seiten stehen oben in einer Leiste."
+                     : "Die Leiste oben ist aus, die Tasten werden größer. Lege Tasten mit der Aktion „Seite wechseln“ an, um zwischen Seiten zu springen. Wischen geht weiterhin.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
             Section("Klickgeräusch im Browser") {
                 Toggle("Beim Drücken abspielen", isOn: sound(\.enabled))
                 Picker("Klang", selection: sound(\.sound)) {

@@ -21,6 +21,8 @@ struct ActionRunner: ActionPerforming {
         case .script(let id):
             guard let script = scripts.first(where: { $0.id == id }) else { throw ActionFailure(reason: DeckService.scriptHint) }
             try await ScriptRunner.run(script)
+        case .page:
+            return
         case .plugin(let reference):
             guard let plugins else { throw ActionFailure(reason: "Plugins sind hier nicht verfügbar.") }
             try await plugins.invoke(reference)

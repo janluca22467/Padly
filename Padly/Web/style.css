@@ -143,6 +143,18 @@ input {
   min-height: 50px;
 }
 
+#deck.bare #bar {
+  position: fixed;
+  top: calc(10px + env(safe-area-inset-top));
+  right: calc(10px + env(safe-area-inset-right));
+  min-height: 0;
+  padding: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+#deck.bare #tabs, #deck.bare #link:not(.offline) { display: none; }
+
 #tabs {
   flex: 1;
   display: flex;

@@ -166,6 +166,7 @@ function render() {
   if (!state) return;
   const page = currentPage();
   pageID = page.id;
+  element("deck").classList.toggle("bare", state.showTabs === false);
 
   element("tabs").replaceChildren(...state.pages.map((entry) => {
     const tab = document.createElement("button");
@@ -365,6 +366,17 @@ function tap() {
   } catch {}
 }
 
+function go(target) {
+  if (!state || state.pages.length === 0) return;
+  const index = state.pages.findIndex((page) => page.id === pageID);
+  const count = state.pages.length;
+  let next;
+  if (target === "next") next = state.pages[(index + 1) % count];
+  else if (target === "previous") next = state.pages[(index - 1 + count) % count];
+  else next = state.pages.find((page) => page.id.toLowerCase() === target.toLowerCase());
+  if (next && next.id !== pageID) selectPage(next.id);
+}
+
 function press(button) {
   if (button.hint) {
     toast(button.hint);
@@ -372,6 +384,10 @@ function press(button) {
   }
   if (feedback.get(button.id) === "busy") return;
   tap();
+  if (button.page) {
+    go(button.page);
+    return;
+  }
   const requestID = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   if (send({ type: "press", buttonID: button.id, requestID })) {
     pending.set(requestID, button.id);

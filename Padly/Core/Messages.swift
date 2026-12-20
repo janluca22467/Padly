@@ -42,6 +42,7 @@ struct ButtonState: Encodable, Equatable, Sendable {
     var textColor: String
     var hint: String?
     var status: String?
+    var page: String?
 }
 
 struct PageState: Encodable, Equatable, Sendable {
@@ -63,6 +64,7 @@ struct StateMessage: Encodable, Equatable, Sendable {
     var deviceName: String
     var pages: [PageState]
     var sound: SoundState?
+    var showTabs = true
 }
 
 struct LiveMessage: Encodable, Equatable, Sendable {

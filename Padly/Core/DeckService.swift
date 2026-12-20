@@ -36,6 +36,7 @@ final class DeckService {
         if action == .none || action == .sequence([]) { return Self.emptyHint }
         let known = Set(store.config.scripts.map(\.id))
         if !action.referencedScripts.allSatisfy(known.contains) { return Self.scriptHint }
+        if case .page(.page(let id)) = action, !store.config.pages.contains(where: { $0.id == id }) { return Self.pageHint }
         if action.needsAccessibility && !performer.hasAccessibility { return Self.accessibilityHint }
         for reference in action.pluginReferences {
             if let reason = plugins == nil ? "Plugins sind hier nicht verfügbar." : plugins?.blockReason(for: reference) { return reason }
@@ -56,11 +57,16 @@ final class DeckService {
                     color: button.color.css,
                     textColor: button.color.textCSS,
                     hint: hint(for: button.action),
-                    status: statusText(for: button)
+                    status: statusText(for: button),
+                    page: pageTarget(button.action)
                 )
             })
         }
-        return StateMessage(deviceName: device.name, pages: pages, sound: soundState())
+        return StateMessage(deviceName: device.name, pages: pages, sound: soundState(), showTabs: store.config.showTabs ?? true)
+    }
+
+    func pageTarget(_ action: ButtonAction) -> String? {
+        if case .page(let target) = action { target.value } else { nil }
     }
 
     func soundState() -> SoundState? {
@@ -69,6 +75,7 @@ final class DeckService {
     }
 
     static let defaultStatus = "Erledigt"
+    static let pageHint = "Die Zielseite gibt es nicht mehr."
 
     func statusText(for button: DeckButton) -> String? {
         guard store.config.showStatus == true else { return nil }
@@ -97,6 +104,7 @@ final class DeckService {
         guard let button = store.config.button(buttonID) else { return result(false, LayoutError.notFound.errorDescription) }
         if let hint = hint(for: button.action) { return result(false, hint) }
         guard !running.contains(buttonID) else { return result(false, "Die Aktion läuft noch.") }
+        if case .page = button.action { return result(true) }
         running.insert(buttonID)
         defer { running.remove(buttonID) }
         do {

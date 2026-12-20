@@ -131,13 +131,14 @@ indirect enum ButtonAction: Equatable, Sendable {
     case script(UUID)
     case sequence([SequenceStep])
     case plugin(PluginReference)
+    case page(PageTarget)
 
     var needsAccessibility: Bool {
         switch self {
         case .shortcut: true
         case .system(let command): command != .displaySleep
         case .sequence(let steps): steps.contains { $0.action.needsAccessibility }
-        case .none, .launchApp, .script, .plugin: false
+        case .none, .launchApp, .script, .plugin, .page: false
         }
     }
 
@@ -160,11 +161,11 @@ indirect enum ButtonAction: Equatable, Sendable {
 
 extension ButtonAction: Codable {
     private enum CodingKeys: String, CodingKey {
-        case type, shortcut, app, command, scriptID, steps, plugin
+        case type, shortcut, app, command, scriptID, steps, plugin, page
     }
 
     private enum Kind: String, Codable {
-        case none, shortcut, launchApp, system, script, sequence, plugin
+        case none, shortcut, launchApp, system, script, sequence, plugin, page
     }
 
     init(from decoder: Decoder) throws {
@@ -177,6 +178,7 @@ extension ButtonAction: Codable {
         case .script: self = .script(try container.decode(UUID.self, forKey: .scriptID))
         case .sequence: self = .sequence(try container.decode([SequenceStep].self, forKey: .steps))
         case .plugin: self = .plugin(try container.decode(PluginReference.self, forKey: .plugin))
+        case .page: self = .page(try container.decode(PageTarget.self, forKey: .page))
         }
     }
 
@@ -203,7 +205,49 @@ extension ButtonAction: Codable {
         case .plugin(let reference):
             try container.encode(Kind.plugin, forKey: .type)
             try container.encode(reference, forKey: .plugin)
+        case .page(let target):
+            try container.encode(Kind.page, forKey: .type)
+            try container.encode(target, forKey: .page)
         }
+    }
+}
+
+enum PageTarget: Hashable, Sendable {
+    case next
+    case previous
+    case page(UUID)
+
+    var value: String {
+        switch self {
+        case .next: "next"
+        case .previous: "previous"
+        case .page(let id): id.uuidString
+        }
+    }
+
+    init?(value: String) {
+        switch value {
+        case "next": self = .next
+        case "previous": self = .previous
+        default:
+            guard let id = UUID(uuidString: value) else { return nil }
+            self = .page(id)
+        }
+    }
+}
+
+extension PageTarget: Codable {
+    init(from decoder: Decoder) throws {
+        let text = try decoder.singleValueContainer().decode(String.self)
+        guard let target = PageTarget(value: text) else {
+            throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "Unbekanntes Seitenziel"))
+        }
+        self = target
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(value)
     }
 }
 
@@ -254,6 +298,7 @@ struct DeckConfig: Codable, Equatable, Sendable {
     var scripts: [Script]
     var showStatus: Bool?
     var sound: SoundSettings?
+    var showTabs: Bool?
 }
 
 enum ClickSound: String, Codable, CaseIterable, Identifiable, Sendable {

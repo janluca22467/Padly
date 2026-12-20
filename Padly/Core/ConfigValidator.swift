@@ -80,6 +80,8 @@ enum ConfigValidator {
         switch action {
         case .none, .system, .script:
             break
+        case .page:
+            try require(!insideSequence, "Seitenwechsel gehen nicht in einer Mehrfachaktion.")
         case .plugin(let reference):
             try require(ManifestValidator.isValidPluginID(reference.pluginID) && ManifestValidator.isValidKey(reference.actionID), "Eine Plugin-Aktion ist ungültig.")
             try require(reference.parameters.count <= 30, "Eine Plugin-Aktion hat zu viele Parameter.")

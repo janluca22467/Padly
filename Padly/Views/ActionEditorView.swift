@@ -2,7 +2,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 enum ActionKind: String, CaseIterable, Identifiable {
-    case none, shortcut, launchApp, system, script, sequence, plugin
+    case none, shortcut, launchApp, system, script, sequence, plugin, page
 
     var id: String { rawValue }
 
@@ -15,6 +15,7 @@ enum ActionKind: String, CaseIterable, Identifiable {
         case .script: "Skript"
         case .sequence: "Mehrfachaktion"
         case .plugin: "Plugin"
+        case .page: "Seite wechseln"
         }
     }
 
@@ -27,6 +28,7 @@ enum ActionKind: String, CaseIterable, Identifiable {
         case .script: self = .script
         case .sequence: self = .sequence
         case .plugin: self = .plugin
+        case .page: self = .page
         }
     }
 }
@@ -43,7 +45,7 @@ struct ActionEditorView: View {
 
     var body: some View {
         Picker("Art", selection: Binding(get: { kind }, set: select)) {
-            ForEach(ActionKind.allCases.filter { allowsSequence || $0 != .sequence }) { Text($0.title).tag($0) }
+            ForEach(ActionKind.allCases.filter { allowsSequence || ($0 != .sequence && $0 != .page) }) { Text($0.title).tag($0) }
         }
         detail
             .fileImporter(isPresented: $choosingApp, allowedContentTypes: [.application]) { result in
@@ -85,6 +87,17 @@ struct ActionEditorView: View {
             }
         case .plugin:
             PluginActionPicker(model: model, action: $action, onCommit: { pendingKind = nil })
+        case .page:
+            Picker("Ziel", selection: Binding(get: { currentPage }, set: { if let value = $0 { commit(.page(value)) } })) {
+                Text("Wählen…").tag(PageTarget?.none)
+                Text("Nächste Seite").tag(PageTarget?.some(.next))
+                Text("Vorherige Seite").tag(PageTarget?.some(.previous))
+                Divider()
+                ForEach(model.store.config.pages) { Text($0.name).tag(PageTarget?.some(.page($0.id))) }
+            }
+            Text("Die Reihenfolge von „Nächste“ und „Vorherige“ folgt der Seitenliste links. Ziehe Seiten dort, um sie umzusortieren.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
         case .sequence:
             SequenceEditorView(model: model, steps: Binding(get: { currentSteps }, set: { commit(.sequence($0)) }))
         }
@@ -104,6 +117,10 @@ struct ActionEditorView: View {
 
     private var currentScript: UUID? {
         if case .script(let value) = action, scripts.contains(where: { $0.id == value }) { value } else { nil }
+    }
+
+    private var currentPage: PageTarget? {
+        if case .page(let value) = action { value } else { nil }
     }
 
     private var currentSteps: [SequenceStep] {
